@@ -6,7 +6,7 @@ import fetch from 'node-fetch'
 import FormData from 'form-data'
 
 import { createServer } from '~/src/server/index.js'
-import { config } from '~/src/config/index.js'
+import { config } from '~/src/config/config.js'
 import { PutObjectCommand } from '@aws-sdk/client-s3'
 
 describe('#uploaderE2e', () => {

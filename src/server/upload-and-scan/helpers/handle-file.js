@@ -1,4 +1,4 @@
-import { config } from '~/src/config/index.js'
+import { config } from '~/src/config/config.js'
 import { uploadFile } from '~/src/server/upload-and-scan/helpers/upload-file.js'
 import { fileStatus } from '~/src/server/common/constants/file-status.js'
 import { fileErrors } from '~/src/server/common/constants/file-errors.js'
@@ -15,7 +15,7 @@ async function handleFile(
   uploadId,
   uploadDetails,
   file,
-  { logger, s3, redis, metrics },
+  { s3, dynamoDb, metrics, logger },
   customRejection = {}
 ) {
   const fileId = crypto.randomUUID()
@@ -76,7 +76,7 @@ async function handleFile(
   }
 
   if (!response.missing) {
-    await redis.storeFileDetails(fileId, response)
+    await dynamoDb.storeFileDetails(uploadId, fileId, response)
   }
   return response
 }

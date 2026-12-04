@@ -7,7 +7,7 @@
  * @param {object[]} files
  * @returns {*}
  */
-function updateFormsResponse(formData, files) {
+export function updateFormsResponse(formData, files) {
   // ordered with keys that appear in ready at bottom (so status ordering remains same)
   const updateFields = (file) => ({
     fileStatus: file.fileStatus,
@@ -30,30 +30,29 @@ function updateFormsResponse(formData, files) {
 
   return Object.entries(formData).reduce(
     (updatedFields, [fieldKey, fieldValue]) => {
-      const isArray = Array.isArray(fieldValue)
-      const fieldValues = isArray ? fieldValue : [fieldValue]
+      const updateField = (value) => {
+        if (!value?.fileId) {
+          return value
+        }
 
-      const updatedFieldValues = fieldValues.map((fieldValue) => {
         const matchedFileUpdate = files.find(
-          (fileUpdate) => fileUpdate?.fileId === fieldValue?.fileId
+          (fileUpdate) => fileUpdate?.fileId === value.fileId
         )
 
         return matchedFileUpdate
           ? {
-              ...fieldValue,
+              ...value,
               ...updateFields(matchedFileUpdate)
             }
-          : fieldValue
-      })
+          : value
+      }
 
-      updatedFields[fieldKey] = isArray
-        ? updatedFieldValues
-        : updatedFieldValues.at(0)
+      updatedFields[fieldKey] = Array.isArray(fieldValue)
+        ? fieldValue.map(updateField)
+        : updateField(fieldValue)
 
       return updatedFields
     },
     {}
   )
 }
-
-export { updateFormsResponse }

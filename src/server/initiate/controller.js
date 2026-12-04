@@ -1,6 +1,6 @@
 import * as crypto from 'node:crypto'
 
-import { config } from '~/src/config/index.js'
+import { config } from '~/src/config/config.js'
 import { initiateValidation } from '~/src/server/initiate/helpers/initiate-validation.js'
 import { uploadStatus } from '~/src/server/common/helpers/upload-status.js'
 import { createUploadLogger } from '~/src/server/common/helpers/logging/logger.js'
@@ -43,6 +43,7 @@ const initiateController = {
     }
   },
   async handler(request, h) {
+    const { dynamoDb, sqs, metrics } = request.server
     const uploadId = crypto.randomUUID()
     const initiateRequest = request.payload
 
@@ -55,24 +56,21 @@ const initiateController = {
       isDownloadRequest,
       form: {},
       fileIds: [],
+      files: {},
       request: initiateRequest
     }
 
-    await request.redis.storeUploadDetails(uploadId, uploadDetails)
+    await dynamoDb.storeUploadDetails(uploadDetails)
 
     const logger = createUploadLogger(request.logger, uploadDetails)
 
     logger.info(`Request ${uploadId} initiated`)
 
     if (isDownloadRequest) {
-      await sendSqsMessageStandard(
-        request.server.sqs,
-        downloadRequestQueueUrl,
-        { uploadId }
-      )
+      await sendSqsMessageStandard(sqs, downloadRequestQueueUrl, { uploadId })
     }
 
-    await request.metrics().counter('uploads-initiated')
+    await metrics().counter('uploads-initiated')
 
     const relativeUploadUrl = `/upload-and-scan/${uploadId}`
 

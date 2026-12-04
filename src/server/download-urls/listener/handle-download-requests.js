@@ -11,17 +11,17 @@ import { fileStatus } from '~/src/server/common/constants/file-status.js'
 import { deleteSqsMessage } from '~/src/server/common/helpers/sqs/delete-sqs-message.js'
 
 export async function handleDownloadRequests(message, queueUrl, server) {
-  const { logger, redis, metrics } = server
+  const { logger, dynamoDb, metrics, sqs } = server
   const receiptHandle = message.ReceiptHandle
   const payload = JSON.parse(message.Body)
   const uploadId = payload.uploadId
 
-  const uploadDetails = await redis.findUploadDetails(uploadId)
+  const uploadDetails = await dynamoDb.findUploadDetails(uploadId)
   const uploadLogger = createUploadLogger(logger, uploadDetails)
 
   if (!uploadDetails) {
     uploadLogger.error(`uploadId ${uploadId} not found. Deleting SQS message`)
-    await deleteSqsMessage(server.sqs, queueUrl, receiptHandle)
+    await deleteSqsMessage(sqs, queueUrl, receiptHandle)
     return
   }
   uploadLogger.debug({ uploadDetails }, `Download urls request received`)
@@ -31,7 +31,7 @@ export async function handleDownloadRequests(message, queueUrl, server) {
     uploadLogger.warn(
       `uploadId ${uploadId} has already been used to download files`
     )
-    await deleteSqsMessage(server.sqs, queueUrl, receiptHandle)
+    await deleteSqsMessage(sqs, queueUrl, receiptHandle)
     return
   }
 
@@ -45,7 +45,7 @@ export async function handleDownloadRequests(message, queueUrl, server) {
     uploadDetails.uploadStatus = uploadStatus.ready.description
   }
 
-  await redis.storeUploadDetails(uploadId, uploadDetails)
+  await dynamoDb.storeUploadDetails(uploadDetails)
 
   const fileResponses = await Promise.all(
     downloadUrls.map(async (url) => {
@@ -88,7 +88,7 @@ export async function handleDownloadRequests(message, queueUrl, server) {
           return {}
         }
 
-        // This will update the uploadDetails - add file information to file stored in redis (not here)
+        // This will update the uploadDetails - add file information to file stored in DynamoDB (not here)
         const responseValue = {
           fileId,
           filename: fileResponse.filename,
@@ -131,7 +131,7 @@ export async function handleDownloadRequests(message, queueUrl, server) {
     uploadDetails.uploadStatus = uploadStatus.ready.description
   }
 
-  await redis.storeUploadDetails(uploadId, uploadDetails)
+  await dynamoDb.storeUploadDetails(uploadDetails)
 
   // If a file was rejected during the upload trigger processScanComplete
   // This will ensure the overall status gets updated.
