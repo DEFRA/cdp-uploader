@@ -6,7 +6,7 @@ import {
   uploadStatus
 } from '~/src/server/common/helpers/upload-status.js'
 import { stringArrayToObject } from '~/src/server/common/helpers/stringArrayToObject.js'
-import { config } from '~/src/config/index.js'
+import { config } from '~/src/config/config.js'
 import { fileStatus } from '~/src/server/common/constants/file-status.js'
 import { processScanComplete } from '~/src/server/scan/listener/helpers/process-scan-complete.js'
 import { relativeToAbsolute } from '~/src/server/upload-and-scan/helpers/relative-to-absolute.js'
@@ -76,9 +76,10 @@ const uploadController = {
     }
   },
   async handler(request, h) {
+    const { dynamoDb, server, metrics, logger } = request
     const uploadId = request.params.uploadId
     if (!uploadId) {
-      request.logger.info('Failed to upload, no uploadId')
+      logger.info('Failed to upload, no uploadId')
       return h
         .response({
           message: 'Failed to upload. No uploadId provided'
@@ -86,9 +87,9 @@ const uploadController = {
         .code(404)
     }
 
-    const uploadDetails = await request.redis.findUploadDetails(uploadId)
+    const uploadDetails = await dynamoDb.findUploadDetails(uploadId)
 
-    const uploadLogger = createUploadLogger(request.logger, uploadDetails)
+    const uploadLogger = createUploadLogger(logger, uploadDetails)
 
     if (!uploadDetails) {
       uploadLogger.info(`uploadId ${uploadId} does not exist - upload failed`)
@@ -161,17 +162,17 @@ const uploadController = {
         uploadDetails.numberOfRejectedFiles = 0
       }
 
-      await request.redis.storeUploadDetails(uploadId, uploadDetails)
+      await dynamoDb.storeUploadDetails(uploadDetails)
 
       // If a file was rejected during the upload trigger processScanComplete
       // This will ensure the overall status gets updated.
       for (const s of fileStatuses) {
         if (s.status === fileStatus.rejected) {
-          await processScanComplete(uploadId, s.fileId, request.server)
+          await processScanComplete(uploadId, s.fileId, server)
         }
       }
 
-      await request.metrics().counter('upload-received')
+      await metrics().counter('upload-received')
 
       if (config.get('isProduction')) {
         return h.redirect(uploadDetails.request.redirect)

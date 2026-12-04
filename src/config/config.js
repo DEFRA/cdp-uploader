@@ -58,23 +58,51 @@ export const config = convict({
     default: '/public',
     env: 'ASSET_PATH'
   },
-  awsRegion: {
-    doc: 'AWS region',
-    format: String,
-    default: 'eu-west-2',
-    env: 'AWS_REGION'
-  },
-  sqsEndpoint: {
-    doc: 'AWS SQS endpoint',
-    format: String,
-    default: 'http://127.0.0.1:4566',
-    env: 'SQS_ENDPOINT'
-  },
-  s3Endpoint: {
-    doc: 'AWS S3 endpoint',
-    format: String,
-    default: 'http://127.0.0.1:4566',
-    env: 'S3_ENDPOINT'
+  aws: {
+    region: {
+      doc: 'AWS region',
+      format: String,
+      default: 'eu-west-2',
+      env: 'AWS_REGION'
+    },
+    sqs: {
+      endpoint: {
+        doc: 'AWS SQS endpoint',
+        format: String,
+        default: 'http://127.0.0.1:4566',
+        env: 'SQS_ENDPOINT'
+      }
+    },
+    s3: {
+      endpoint: {
+        doc: 'AWS S3 endpoint',
+        format: String,
+        default: 'http://127.0.0.1:4566',
+        env: 'S3_ENDPOINT'
+      }
+    },
+    dynamoDb: {
+      endpoint: {
+        doc: 'AWS DynamoDB endpoint',
+        format: String,
+        default: 'http://localhost:4566',
+        env: 'DYNAMODB_ENDPOINT'
+      },
+      session: {
+        tableName: {
+          doc: 'AWS DynamoDB session table name',
+          format: String,
+          default: 'cdp-uploader-session',
+          env: 'AWS_DYNAMODB_TABLE_NAME'
+        },
+        ttl: {
+          doc: 'AWS DynamoDB session table ttl',
+          format: Number,
+          default: oneWeekMillis,
+          env: 'SESSION_TABLE_TTL'
+        }
+      }
+    }
   },
   isProduction: {
     doc: 'If this application running in the production environment',
@@ -276,7 +304,7 @@ export const config = convict({
   mockVirusScanEnabled: {
     doc: 'Simulate scan results locally',
     format: Boolean,
-    default: process.env.NODE_ENV !== 'production',
+    default: true,
     env: 'MOCK_VIRUS_SCAN_ENABLED'
   },
   maxMultipartUploadSize: {
@@ -294,7 +322,7 @@ export const config = convict({
   bucketsAllowlist: {
     doc: 'Allowlist buckets that can be used in environments',
     format: 'bucket-array',
-    default: [],
+    default: ['my-bucket'],
     env: 'CONSUMER_BUCKETS'
   }
 })

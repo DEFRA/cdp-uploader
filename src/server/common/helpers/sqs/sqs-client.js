@@ -1,5 +1,5 @@
 import { SQSClient } from '@aws-sdk/client-sqs'
-import { config } from '~/src/config/index.js'
+import { config } from '~/src/config/config.js'
 
 const sqsClient = {
   plugin: {
@@ -7,8 +7,8 @@ const sqsClient = {
     version: '0.1.0',
     register(server) {
       const sqsClient = new SQSClient({
-        region: config.get('awsRegion'),
-        endpoint: config.get('sqsEndpoint')
+        region: config.get('aws.region'),
+        endpoint: config.get('aws.sqs.endpoint')
       })
 
       server.decorate('server', 'sqs', sqsClient)

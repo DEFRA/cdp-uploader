@@ -36,7 +36,7 @@ describe('#handleFile', () => {
     })
   }
   const mockRequest = {
-    redis: {
+    dynamoDb: {
       storeFileDetails: jest.fn()
     },
     logger: mockLogger,
@@ -75,7 +75,7 @@ describe('#handleFile', () => {
       missing: true
     })
 
-    expect(mockRequest.redis.storeFileDetails).not.toHaveBeenCalled()
+    expect(mockRequest.dynamoDb.storeFileDetails).not.toHaveBeenCalled()
   })
 
   test('Should reject files that exceed the max size', async () => {
@@ -91,7 +91,8 @@ describe('#handleFile', () => {
       mockRequest
     )
 
-    expect(mockRequest.redis.storeFileDetails).toHaveBeenLastCalledWith(
+    expect(mockRequest.dynamoDb.storeFileDetails).toHaveBeenLastCalledWith(
+      uploadId,
       fileId,
       expect.objectContaining({
         hasError: true,
@@ -118,7 +119,8 @@ describe('#handleFile', () => {
       mockRequest
     )
 
-    expect(mockRequest.redis.storeFileDetails).toHaveBeenLastCalledWith(
+    expect(mockRequest.dynamoDb.storeFileDetails).toHaveBeenLastCalledWith(
+      uploadId,
       fileId,
       expect.objectContaining({
         hasError: true,
@@ -158,7 +160,8 @@ describe('#handleFile', () => {
       mockRequest
     )
 
-    expect(mockRequest.redis.storeFileDetails).toHaveBeenLastCalledWith(
+    expect(mockRequest.dynamoDb.storeFileDetails).toHaveBeenLastCalledWith(
+      uploadId,
       fileId,
       expect.objectContaining({
         hasError: true,
