@@ -1,6 +1,6 @@
 import Joi from 'joi'
 
-import { config } from '~/src/config/index.js'
+import { config } from '~/src/config/config.js'
 
 const isProduction = config.get('isProduction')
 const bucketsAllowlist = config.get('bucketsAllowlist')

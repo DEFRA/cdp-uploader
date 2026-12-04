@@ -650,7 +650,7 @@ E.g. as `export` commands if using **bash**, or `.envrc` if using [**direnv**](h
 | `mockVirusScanEnabled` | MOCK_VIRUS_SCAN_ENABLED | false   |          | Boolean. Useful in local development                                                                  |
 
 There are several other configs, such as AWS details, SQS queue names, polling times etc.
-For more details and other service configuration look in `src/config/index.js`
+For more details and other service configuration look in `src/config/config.js`
 
 # Local development
 

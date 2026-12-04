@@ -3,7 +3,6 @@ import { moveS3Object } from '~/src/server/common/helpers/s3/move-s3-object.js'
 import { handleScanResult } from '~/src/server/scan/listener/handle-scan-result.js'
 import { fileDetailsPendingFixture } from '~/src/__fixtures__/file-details-pending.js'
 import { uploadDetailsReadyFixture } from '~/src/__fixtures__/upload-details-ready.js'
-import { fileDetailsCompleteFixture } from '~/src/__fixtures__/file-details-complete.js'
 import { deleteSqsMessage } from '~/src/server/common/helpers/sqs/delete-sqs-message.js'
 import { uploadDetailsPendingFixture } from '~/src/__fixtures__/upload-details-pending.js'
 import { virusCheckMessageCleanFixture } from '~/src/__fixtures__/virus-check-message-clean.js'
@@ -34,15 +33,13 @@ describe('#handleScanResult', () => {
   const logger = createLogger()
   const mockMetrics = new Metrics()
   const mockFindUploadDetails = jest.fn()
-  const mockFindFileDetails = jest.fn()
-  const mockFindUploadAndFiles = jest.fn()
+  const mockStoreUploadDetails = jest.fn()
   const mockStoreFileDetails = jest.fn()
   const mockServer = {
     sqs: { name: 'mock Sqs' },
-    redis: {
+    dynamoDb: {
       findUploadDetails: mockFindUploadDetails,
-      findFileDetails: mockFindFileDetails,
-      findUploadAndFiles: mockFindUploadAndFiles,
+      storeUploadDetails: mockStoreUploadDetails,
       storeFileDetails: mockStoreFileDetails
     },
     metrics: () => mockMetrics,
@@ -75,7 +72,6 @@ describe('#handleScanResult', () => {
 
     beforeEach(async () => {
       mockFindUploadDetails.mockResolvedValue(null)
-      mockFindFileDetails.mockResolvedValue(fileDetailsCompleteFixture)
 
       result = await handleScanResult(
         virusCheckMessageCleanFixture,
@@ -91,7 +87,7 @@ describe('#handleScanResult', () => {
     test('Should log expected error', () => {
       expect(mockLogger.error).toHaveBeenCalledTimes(1)
       expect(mockLogger.error).toHaveBeenCalledWith(
-        'No record of uploadId found in Redis for mock-id-895745/mock-key-2342353, ignoring scan result. May be expired'
+        'No record of uploadId found in DynamoDB for ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68/d3e1ccfa-3f58-435d-af9a-dad7b20ab11b, ignoring scan result. May be expired'
       )
     })
 
@@ -109,7 +105,6 @@ describe('#handleScanResult', () => {
 
     beforeEach(async () => {
       mockFindUploadDetails.mockResolvedValue(uploadDetailsReadyFixture)
-      mockFindFileDetails.mockResolvedValue(null)
 
       result = await handleScanResult(
         virusCheckMessageCleanFixture,
@@ -122,7 +117,7 @@ describe('#handleScanResult', () => {
       expect(loggerChildSpy).toHaveBeenCalledTimes(1)
       expect(loggerChildSpy).toHaveBeenCalledWith({
         'cdp-uploader': {
-          fileId: 'mock-key-2342353',
+          fileId: 'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
           fileIds: ['7507f65a-acb5-41f2-815f-719fbbd47ee5'],
           uploadId: 'f5aa7920-6c3d-4090-a0c5-a0002df2c285',
           uploadStatus: 'ready'
@@ -133,7 +128,7 @@ describe('#handleScanResult', () => {
     test('Should log expected error', () => {
       expect(mockLogger.error).toHaveBeenCalledTimes(1)
       expect(mockLogger.error).toHaveBeenCalledWith(
-        'uploadId mock-id-895745 - No record of mock-id-895745/mock-key-2342353 found in Redis, ignoring scan result. May be expired'
+        'uploadId ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68 - No record of ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68/d3e1ccfa-3f58-435d-af9a-dad7b20ab11b found in DynamoDB, ignoring scan result. May be expired'
       )
     })
 
@@ -151,15 +146,16 @@ describe('#handleScanResult', () => {
 
     beforeEach(async () => {
       // Copies needed due to mutations within the file being tested
-      const uploadDetailsPendingFixtureCopy = { ...uploadDetailsPendingFixture }
-      const fileDetailsPendingFixtureCopy = { ...fileDetailsPendingFixture }
+      const uploadDetailsPendingFixtureCopy = {
+        ...uploadDetailsPendingFixture,
+        files: {
+          'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b': {
+            ...fileDetailsPendingFixture
+          }
+        }
+      }
 
       mockFindUploadDetails.mockResolvedValue(uploadDetailsPendingFixtureCopy)
-      mockFindFileDetails.mockResolvedValue(fileDetailsPendingFixtureCopy)
-      mockFindUploadAndFiles.mockResolvedValue({
-        files: [fileDetailsPendingFixture],
-        uploadDetails: uploadDetailsPendingFixture
-      })
 
       result = await handleScanResult(
         virusCheckMessageInfectedFixture,
@@ -172,7 +168,7 @@ describe('#handleScanResult', () => {
       expect(loggerChildSpy).toHaveBeenCalledTimes(1)
       expect(loggerChildSpy).toHaveBeenNthCalledWith(1, {
         'cdp-uploader': {
-          fileId: 'mock-key-87678',
+          fileId: 'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
           fileIds: ['d3e1ccfa-3f58-435d-af9a-dad7b20ab11b'],
           uploadId: 'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
           uploadStatus: 'pending'
@@ -182,21 +178,25 @@ describe('#handleScanResult', () => {
 
     test('Should store file details', () => {
       expect(mockStoreFileDetails).toHaveBeenCalledTimes(1)
-      expect(mockStoreFileDetails).toHaveBeenCalledWith('mock-key-87678', {
-        detectedContentType: 'image/webp',
-        contentLength: 25624,
-        contentType: 'image/jpeg',
-        errorMessage: 'The selected file contains a virus',
-        errorCode: 'FILE_VIRUS',
-        fileId: 'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
-        fileStatus: 'rejected',
-        filename: 'shoot.jpg',
-        hasError: true,
-        pending: '2024-04-29T13:41:47.466Z',
-        scanned: '2024-04-29T14:10:00.000Z',
-        uploadId: 'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
-        checksumSha256: 'bng5jOVC6TxEgwTUlX4DikFtDEYEc8vQTsOP0ZAv21c='
-      })
+      expect(mockStoreFileDetails).toHaveBeenCalledWith(
+        'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
+        'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
+        {
+          detectedContentType: 'image/webp',
+          contentLength: 25624,
+          contentType: 'image/jpeg',
+          errorMessage: 'The selected file contains a virus',
+          errorCode: 'FILE_VIRUS',
+          fileId: 'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
+          fileStatus: 'rejected',
+          filename: 'shoot.jpg',
+          hasError: true,
+          pending: '2024-04-29T13:41:47.466Z',
+          scanned: '2024-04-29T14:10:00.000Z',
+          uploadId: 'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
+          checksumSha256: 'bng5jOVC6TxEgwTUlX4DikFtDEYEc8vQTsOP0ZAv21c='
+        }
+      )
     })
 
     test('Should log expected info', () => {
@@ -226,8 +226,8 @@ describe('#handleScanResult', () => {
     test('Should call process scan complete with expected values', () => {
       expect(processScanComplete).toHaveBeenCalledTimes(1)
       expect(processScanComplete).toHaveBeenCalledWith(
-        'mock-id-34543',
-        'mock-key-87678',
+        'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
+        'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
         mockServer
       )
     })
@@ -242,15 +242,16 @@ describe('#handleScanResult', () => {
 
     beforeEach(async () => {
       // Copies needed due to mutations within the file being tested
-      const uploadDetailsPendingFixtureCopy = { ...uploadDetailsPendingFixture }
-      const fileDetailsPendingFixtureCopy = { ...fileDetailsPendingFixture }
+      const uploadDetailsPendingFixtureCopy = {
+        ...uploadDetailsPendingFixture,
+        files: {
+          'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b': {
+            ...fileDetailsPendingFixture
+          }
+        }
+      }
 
       mockFindUploadDetails.mockResolvedValue(uploadDetailsPendingFixtureCopy)
-      mockFindFileDetails.mockResolvedValue(fileDetailsPendingFixtureCopy)
-      mockFindUploadAndFiles.mockResolvedValue({
-        files: [fileDetailsPendingFixture],
-        uploadDetails: uploadDetailsPendingFixture
-      })
 
       result = await handleScanResult(
         virusCheckMessageScanLimitExceededFixture,
@@ -261,21 +262,25 @@ describe('#handleScanResult', () => {
 
     test('Should mark file as upload failed and rejected', () => {
       expect(mockStoreFileDetails).toHaveBeenCalledTimes(1)
-      expect(mockStoreFileDetails).toHaveBeenCalledWith('mock-key-87678', {
-        detectedContentType: 'image/webp',
-        contentLength: 25624,
-        contentType: 'image/jpeg',
-        errorMessage: 'The selected file could not be uploaded – try again',
-        errorCode: 'FILE_UPLOAD_FAILED',
-        fileId: 'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
-        fileStatus: 'rejected',
-        filename: 'shoot.jpg',
-        hasError: true,
-        pending: '2024-04-29T13:41:47.466Z',
-        scanned: '2024-04-29T14:10:00.000Z',
-        uploadId: 'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
-        checksumSha256: 'bng5jOVC6TxEgwTUlX4DikFtDEYEc8vQTsOP0ZAv21c='
-      })
+      expect(mockStoreFileDetails).toHaveBeenCalledWith(
+        'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
+        'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
+        {
+          detectedContentType: 'image/webp',
+          contentLength: 25624,
+          contentType: 'image/jpeg',
+          errorMessage: 'The selected file could not be uploaded – try again',
+          errorCode: 'FILE_UPLOAD_FAILED',
+          fileId: 'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
+          fileStatus: 'rejected',
+          filename: 'shoot.jpg',
+          hasError: true,
+          pending: '2024-04-29T13:41:47.466Z',
+          scanned: '2024-04-29T14:10:00.000Z',
+          uploadId: 'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
+          checksumSha256: 'bng5jOVC6TxEgwTUlX4DikFtDEYEc8vQTsOP0ZAv21c='
+        }
+      )
     })
 
     test('Should log expected scan limit exceeded info', () => {
@@ -298,8 +303,8 @@ Infected files: 1`
     test('Should call process scan complete with expected values', () => {
       expect(processScanComplete).toHaveBeenCalledTimes(1)
       expect(processScanComplete).toHaveBeenCalledWith(
-        'mock-id-34543',
-        'mock-key-87678',
+        'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
+        'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
         mockServer
       )
     })
@@ -314,15 +319,16 @@ Infected files: 1`
 
     beforeEach(async () => {
       // Copies needed due to mutations within the file being tested
-      const uploadDetailsPendingFixtureCopy = { ...uploadDetailsPendingFixture }
-      const fileDetailsPendingFixtureCopy = { ...fileDetailsPendingFixture }
+      const uploadDetailsPendingFixtureCopy = {
+        ...uploadDetailsPendingFixture,
+        files: {
+          'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b': {
+            ...fileDetailsPendingFixture
+          }
+        }
+      }
 
       mockFindUploadDetails.mockResolvedValue(uploadDetailsPendingFixtureCopy)
-      mockFindFileDetails.mockResolvedValue(fileDetailsPendingFixtureCopy)
-      mockFindUploadAndFiles.mockResolvedValue({
-        files: [fileDetailsPendingFixture],
-        uploadDetails: uploadDetailsPendingFixture
-      })
       mockMoveS3Object.mockResolvedValue(true)
 
       result = await handleScanResult(
@@ -336,7 +342,7 @@ Infected files: 1`
       expect(loggerChildSpy).toHaveBeenCalledTimes(1)
       expect(loggerChildSpy).toHaveBeenNthCalledWith(1, {
         'cdp-uploader': {
-          fileId: 'mock-key-2342353',
+          fileId: 'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
           fileIds: ['d3e1ccfa-3f58-435d-af9a-dad7b20ab11b'],
           uploadId: 'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
           uploadStatus: 'pending'
@@ -346,21 +352,26 @@ Infected files: 1`
 
     test('Should store file details', () => {
       expect(mockStoreFileDetails).toHaveBeenCalledTimes(1)
-      expect(mockStoreFileDetails).toHaveBeenCalledWith('mock-key-2342353', {
-        uploadId: 'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
-        fileId: 'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
-        fileStatus: 'complete',
-        pending: '2024-04-29T13:41:47.466Z',
-        detectedContentType: 'image/webp',
-        contentLength: 25624,
-        checksumSha256: 'bng5jOVC6TxEgwTUlX4DikFtDEYEc8vQTsOP0ZAv21c=',
-        contentType: 'image/jpeg',
-        filename: 'shoot.jpg',
-        scanned: '2024-04-29T14:10:00.000Z',
-        delivered: '2024-04-29T14:10:00.000Z',
-        s3Bucket: 'cdp-example-node-frontend',
-        s3Key: '/plants/mock-id-895745/mock-key-2342353'
-      })
+      expect(mockStoreFileDetails).toHaveBeenCalledWith(
+        'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
+        'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
+        {
+          uploadId: 'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
+          fileId: 'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
+          fileStatus: 'complete',
+          pending: '2024-04-29T13:41:47.466Z',
+          detectedContentType: 'image/webp',
+          contentLength: 25624,
+          checksumSha256: 'bng5jOVC6TxEgwTUlX4DikFtDEYEc8vQTsOP0ZAv21c=',
+          contentType: 'image/jpeg',
+          filename: 'shoot.jpg',
+          scanned: '2024-04-29T14:10:00.000Z',
+          delivered: '2024-04-29T14:10:00.000Z',
+          s3Bucket: 'cdp-example-node-frontend',
+          s3Key:
+            '/plants/ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68/d3e1ccfa-3f58-435d-af9a-dad7b20ab11b'
+        }
+      )
     })
 
     test('Should delete Sqs message', () => {
@@ -375,15 +386,15 @@ Infected files: 1`
     test('Should log expected info', () => {
       expect(mockLogger.info).toHaveBeenCalledTimes(1)
       expect(mockLogger.info).toHaveBeenCalledWith(
-        'File mock-key-2342353 was delivered to cdp-example-node-frontend//plants/mock-id-895745/mock-key-2342353'
+        'File d3e1ccfa-3f58-435d-af9a-dad7b20ab11b was delivered to cdp-example-node-frontend//plants/ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68/d3e1ccfa-3f58-435d-af9a-dad7b20ab11b'
       )
     })
 
     test('Should call process scan complete with expected values', () => {
       expect(processScanComplete).toHaveBeenCalledTimes(1)
       expect(processScanComplete).toHaveBeenCalledWith(
-        'mock-id-895745',
-        'mock-key-2342353',
+        'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
+        'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
         mockServer
       )
     })
@@ -398,15 +409,16 @@ Infected files: 1`
 
     beforeEach(async () => {
       // Copies needed due to mutations within the file being tested
-      const uploadDetailsPendingFixtureCopy = { ...uploadDetailsPendingFixture }
-      const fileDetailsPendingFixtureCopy = { ...fileDetailsPendingFixture }
+      const uploadDetailsPendingFixtureCopy = {
+        ...uploadDetailsPendingFixture,
+        files: {
+          'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b': {
+            ...fileDetailsPendingFixture
+          }
+        }
+      }
 
       mockFindUploadDetails.mockResolvedValue(uploadDetailsPendingFixtureCopy)
-      mockFindFileDetails.mockResolvedValue(fileDetailsPendingFixtureCopy)
-      mockFindUploadAndFiles.mockResolvedValue({
-        files: [fileDetailsPendingFixture],
-        uploadDetails: uploadDetailsPendingFixture
-      })
       mockMoveS3Object.mockResolvedValue(false)
 
       result = await handleScanResult(
@@ -420,7 +432,7 @@ Infected files: 1`
       expect(loggerChildSpy).toHaveBeenCalledTimes(1)
       expect(loggerChildSpy).toHaveBeenNthCalledWith(1, {
         'cdp-uploader': {
-          fileId: 'mock-key-2342353',
+          fileId: 'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
           fileIds: ['d3e1ccfa-3f58-435d-af9a-dad7b20ab11b'],
           uploadId: 'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
           uploadStatus: 'pending'
@@ -439,15 +451,15 @@ Infected files: 1`
     test('Should log expected error', () => {
       expect(mockLogger.error).toHaveBeenCalledTimes(1)
       expect(mockLogger.error).toHaveBeenCalledWith(
-        'File mock-key-2342353 could not be delivered to cdp-example-node-frontend//plants/mock-id-895745/mock-key-2342353'
+        'File d3e1ccfa-3f58-435d-af9a-dad7b20ab11b could not be delivered to cdp-example-node-frontend//plants/ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68/d3e1ccfa-3f58-435d-af9a-dad7b20ab11b'
       )
     })
 
     test('Should call process scan complete with expected values', () => {
       expect(processScanComplete).toHaveBeenCalledTimes(1)
       expect(processScanComplete).toHaveBeenCalledWith(
-        'mock-id-895745',
-        'mock-key-2342353',
+        'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
+        'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
         mockServer
       )
     })

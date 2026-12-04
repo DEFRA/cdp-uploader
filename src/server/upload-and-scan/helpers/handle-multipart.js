@@ -7,7 +7,7 @@ function isFile(formPart) {
   return formPart instanceof Object
 }
 
-async function handleMultipart(
+export async function handleMultipart(
   multipartValue,
   uploadId,
   uploadDetails,
@@ -38,7 +38,7 @@ async function handleMultipart(
         return {}
       }
 
-      // This will update the uploadDetails - add file information to file stored in redis (not here)
+      // This will update the uploadDetails - add file information to file stored in dynamoDb (not here)
       const responseValue = { fileId, filename, contentType }
 
       return { responseValue, fileId, status: fileStatus }
@@ -56,5 +56,3 @@ async function handleMultipart(
     }
   }
 }
-
-export { handleMultipart }

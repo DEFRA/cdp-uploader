@@ -3,17 +3,20 @@ import { uploadDetailsSuccessFixture } from '~/src/__fixtures__/upload-details-s
 import { uploadDetailsRejectedVirusFixture } from '~/src/__fixtures__/upload-details-rejected-virus.js'
 import { uploadDetailsReadyFixture } from '~/src/__fixtures__/upload-details-ready.js'
 import { uploadDetailsPendingFixture } from '~/src/__fixtures__/upload-details-pending.js'
-import { fileDetailsRejectedVirusFixture } from '~/src/__fixtures__/file-details-rejected-virus.js'
 import { fileDetailsRejectedScanFailedFixture } from '~/src/__fixtures__/file-details-rejected-scan-failed.js'
 import { fileDetailsCompleteFixture } from '~/src/__fixtures__/file-details-complete.js'
+import { fileDetailsRejectedVirusFixture } from '~/src/__fixtures__/file-details-rejected-virus.js'
 
 describe('#toScanResultResponse', () => {
   test('Should provide expected response with debug enabled for non rejected upload', () => {
     expect(
       toScanResultResponse(
-        uploadDetailsSuccessFixture.uploadId,
-        uploadDetailsSuccessFixture,
-        [fileDetailsCompleteFixture],
+        {
+          ...uploadDetailsSuccessFixture,
+          files: {
+            '7507f65a-acb5-41f2-815f-719fbbd47ee5': fileDetailsCompleteFixture
+          }
+        },
         true
       )
     ).toEqual({
@@ -53,11 +56,12 @@ describe('#toScanResultResponse', () => {
 
   test('Should provide expected response with debug disabled for non rejected upload', () => {
     expect(
-      toScanResultResponse(
-        uploadDetailsSuccessFixture.uploadId,
-        uploadDetailsSuccessFixture,
-        [fileDetailsCompleteFixture]
-      )
+      toScanResultResponse({
+        ...uploadDetailsSuccessFixture,
+        files: {
+          '7507f65a-acb5-41f2-815f-719fbbd47ee5': fileDetailsCompleteFixture
+        }
+      })
     ).toEqual({
       uploadStatus: 'ready',
       numberOfRejectedFiles: 0,
@@ -85,9 +89,13 @@ describe('#toScanResultResponse', () => {
   test('Should provide expected response with debug enabled for rejected with virus upload', () => {
     expect(
       toScanResultResponse(
-        uploadDetailsRejectedVirusFixture.uploadId,
-        uploadDetailsRejectedVirusFixture,
-        [fileDetailsRejectedVirusFixture],
+        {
+          ...uploadDetailsRejectedVirusFixture,
+          files: {
+            'f45d0dd4-dd3f-4235-9c45-da2edd5c89fd':
+              fileDetailsRejectedVirusFixture
+          }
+        },
         true
       )
     ).toEqual({
@@ -128,9 +136,13 @@ describe('#toScanResultResponse', () => {
   test('Should provide expected response with debug disabled for rejected with virus upload', () => {
     expect(
       toScanResultResponse(
-        uploadDetailsRejectedVirusFixture.uploadId,
-        uploadDetailsRejectedVirusFixture,
-        [fileDetailsRejectedVirusFixture],
+        {
+          ...uploadDetailsRejectedVirusFixture,
+          files: {
+            'f45d0dd4-dd3f-4235-9c45-da2edd5c89fd':
+              fileDetailsRejectedVirusFixture
+          }
+        },
         false
       )
     ).toEqual({
@@ -160,9 +172,13 @@ describe('#toScanResultResponse', () => {
   test('Should provide expected response for rejected scan-limit-exceeded upload', () => {
     expect(
       toScanResultResponse(
-        uploadDetailsRejectedVirusFixture.uploadId,
-        uploadDetailsRejectedVirusFixture,
-        [fileDetailsRejectedScanFailedFixture],
+        {
+          ...uploadDetailsRejectedVirusFixture,
+          files: {
+            'f45d0dd4-dd3f-4235-9c45-da2edd5c89fd':
+              fileDetailsRejectedScanFailedFixture
+          }
+        },
         false
       )
     ).toEqual({
@@ -194,9 +210,7 @@ describe('#toScanResultResponse', () => {
     const { numberOfRejectedFiles, ...uploadDetails } =
       uploadDetailsReadyFixture
 
-    expect(
-      toScanResultResponse(uploadDetails.uploadId, uploadDetails, [], false)
-    ).toEqual({
+    expect(toScanResultResponse(uploadDetails, false)).toEqual({
       uploadStatus: 'ready',
       metadata: {
         plantId: '94f8a562-630c-4569-b3a3-2503408c4129'
@@ -215,14 +229,7 @@ describe('#toScanResultResponse', () => {
 
   test('Should omit numberOfRejectedFiles when uploadStatus is pending and count is missing', () => {
     const serialised = JSON.parse(
-      JSON.stringify(
-        toScanResultResponse(
-          uploadDetailsPendingFixture.uploadId,
-          uploadDetailsPendingFixture,
-          [],
-          false
-        )
-      )
+      JSON.stringify(toScanResultResponse(uploadDetailsPendingFixture, false))
     )
 
     expect(serialised).toEqual({

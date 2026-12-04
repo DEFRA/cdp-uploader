@@ -33,7 +33,7 @@ describe('#handleDownloadRequests', () => {
 
   const mockServer = {
     sqs: { name: 'mock Sqs' },
-    redis: {
+    dynamoDb: {
       findUploadDetails: mockFindUploadDetails,
       storeUploadDetails: mockStoreUploadDetails
     },
@@ -126,7 +126,6 @@ describe('#handleDownloadRequests', () => {
 
     test('Should set uploadStatus to ready', () => {
       expect(mockStoreUploadDetails).toHaveBeenCalledWith(
-        'mock-upload-id',
         expect.objectContaining({ uploadStatus: 'ready' })
       )
     })

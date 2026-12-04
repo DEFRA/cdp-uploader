@@ -1,5 +1,5 @@
 import { S3Client } from '@aws-sdk/client-s3'
-import { config } from '~/src/config/index.js'
+import { config } from '~/src/config/config.js'
 
 const s3Client = {
   plugin: {
@@ -22,8 +22,8 @@ const s3Client = {
     }
   },
   options: {
-    region: config.get('awsRegion'),
-    endpoint: config.get('s3Endpoint'),
+    region: config.get('aws.region'),
+    endpoint: config.get('aws.s3.endpoint'),
     isDevelopment: config.get('isDevelopment')
   }
 }

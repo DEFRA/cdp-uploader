@@ -22,7 +22,8 @@ const uploadDetailsReadyFixture = {
   },
   pending: '2024-04-29T11:13:27.589Z',
   ready: '2024-04-29T11:18:09.439Z',
-  numberOfRejectedFiles: 0
+  numberOfRejectedFiles: 0,
+  files: {}
 }
 
 export { uploadDetailsReadyFixture }

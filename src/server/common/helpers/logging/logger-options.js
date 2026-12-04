@@ -1,6 +1,6 @@
 import { ecsFormat } from '@elastic/ecs-pino-format'
 
-import { config } from '~/src/config/index.js'
+import { config } from '~/src/config/config.js'
 import { redactedUploadContext } from '~/src/server/common/helpers/logging/upload-redaction.js'
 
 const isDevelopment = config.get('isDevelopment')

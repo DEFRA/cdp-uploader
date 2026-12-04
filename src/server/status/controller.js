@@ -82,13 +82,12 @@ const statusController = {
     }
   },
   async handler(request, h) {
-    const uploadId = request.params.uploadId
+    const { params, query, dynamoDb, logger } = request
+    const uploadId = params.uploadId
 
-    const debug = request.query.debug === true
+    const debug = query.debug === true
 
-    const uploadAndFiles = await request.redis.findUploadAndFiles(uploadId)
-    const files = uploadAndFiles?.files
-    const uploadDetails = uploadAndFiles?.uploadDetails
+    const uploadDetails = await dynamoDb.findUploadDetails(uploadId)
 
     if (!uploadDetails) {
       return h
@@ -98,12 +97,12 @@ const statusController = {
         .code(404)
     }
 
-    createUploadLogger(request.logger, uploadDetails).debug(
-      { uploadDetails, files },
-      `Status found for ${uploadId}`
+    createUploadLogger(logger, uploadDetails).debug(
+      uploadDetails,
+      `Status found for ${uploadId}: ${uploadDetails.uploadStatus}`
     )
 
-    const response = toScanResultResponse(uploadId, uploadDetails, files, debug)
+    const response = toScanResultResponse(uploadDetails, debug)
     return h.response(response).code(200)
   }
 }
