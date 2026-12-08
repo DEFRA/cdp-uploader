@@ -17,7 +17,7 @@ import { requestLogger } from '~/src/server/common/helpers/logging/request-logge
 import { s3Client } from '~/src/server/common/helpers/s3/s3-client.js'
 import { sqsClient } from '~/src/server/common/helpers/sqs/sqs-client.js'
 import { pulse } from '~/src/server/common/helpers/pulse.js'
-import { setupProxy } from '~/src/server/common/helpers/proxy.js'
+import { setupProxy } from '~/src/server/common/helpers/setup-proxy.js'
 import HapiSwagger from 'hapi-swagger'
 import Vision from '@hapi/vision'
 import { swaggerOptions } from '~/src/server/swagger-options.js'

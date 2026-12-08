@@ -1,7 +1,7 @@
 import { ChecksumAlgorithm } from '@aws-sdk/client-s3'
 import { findS3ContentLength } from '~/src/server/common/helpers/s3/find-s3-content-length.js'
 import { Upload } from '@aws-sdk/lib-storage'
-import FileType from 'file-type'
+import { fileTypeFromBuffer } from 'file-type'
 import { PassThrough } from 'stream'
 
 async function uploadFile(
@@ -54,7 +54,7 @@ async function uploadFile(
     partSize: Infinity
   })
   const uploadResult = await upload.done()
-  const type = await FileType.fromBuffer(Buffer.concat(buffer))
+  const type = await fileTypeFromBuffer(Buffer.concat(buffer))
   const checksumSha256 = uploadResult.ChecksumSHA256
 
   const verifiedLength = await findS3ContentLength(

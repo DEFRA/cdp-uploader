@@ -1,16 +1,11 @@
-import Wreck from '@hapi/wreck'
-
 import { createUploadLogger } from '~/src/server/common/helpers/logging/logger.js'
 import { processScanComplete } from '~/src/server/scan/listener/helpers/process-scan-complete.js'
 import { deleteSqsMessage } from '~/src/server/common/helpers/sqs/delete-sqs-message.js'
+import { fileErrors } from '~/src/server/common/constants/file-errors.js'
 import { fileStatus } from '~/src/server/common/constants/file-status.js'
 import { handleFile } from '~/src/server/upload-and-scan/helpers/handle-file.js'
 import { handleDownloadRequests } from '~/src/server/download-urls/listener/handle-download-requests.js'
 
-jest.mock('@hapi/wreck', () => ({
-  request: jest.fn(),
-  read: jest.fn()
-}))
 jest.mock('~/src/server/common/helpers/logging/logger.js')
 jest.mock('~/src/server/common/helpers/sqs/delete-sqs-message.js')
 jest.mock('~/src/server/scan/listener/helpers/process-scan-complete.js')
@@ -19,6 +14,7 @@ jest.mock('~/src/server/upload-and-scan/helpers/handle-file.js', () => ({
 }))
 
 describe('#handleDownloadRequests', () => {
+  const mockFetch = jest.spyOn(globalThis, 'fetch')
   const mockFindUploadDetails = jest.fn()
   const mockStoreUploadDetails = jest.fn()
 
@@ -54,11 +50,11 @@ describe('#handleDownloadRequests', () => {
   }
 
   const mockHandleFile = jest.mocked(handleFile)
-  const mockWreck = jest.mocked(Wreck)
   const mockCreateUploadLogger = jest.mocked(createUploadLogger)
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockFetch.mockReset()
     jest.useFakeTimers()
     jest.setSystemTime(new Date('2024-04-29T14:10:00'))
     mockCreateUploadLogger.mockReturnValue(mockUploadLogger)
@@ -66,6 +62,7 @@ describe('#handleDownloadRequests', () => {
 
   afterAll(() => {
     jest.useRealTimers()
+    mockFetch.mockRestore()
   })
 
   const baseMessage = {
@@ -144,13 +141,7 @@ describe('#handleDownloadRequests', () => {
 
   describe('When download URL fetch fails (HTTP 404)', () => {
     beforeEach(async () => {
-      const fakeStream = { statusCode: 404, headers: {}, on: jest.fn() }
-      const fakeRead = jest.fn().mockResolvedValue(Buffer.from('Not found'))
-
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      mockWreck.request.mockResolvedValue(fakeStream)
-      mockWreck.read.mockImplementation(fakeRead)
+      mockFetch.mockResolvedValue(new Response('Not found', { status: 404 }))
 
       mockFindUploadDetails.mockResolvedValue({
         uploadId: 'mock-upload-id',
@@ -171,7 +162,22 @@ describe('#handleDownloadRequests', () => {
 
     test('Should log HTTP error and call handleFile with rejection info', () => {
       expect(mockUploadLogger.error).toHaveBeenCalledWith(
-        expect.stringContaining('HTTP 404 fetching http://example.com/test.jpg')
+        'HTTP 404 fetching http://example.com/test.jpg: Not found'
+      )
+
+      expect(mockHandleFile).toHaveBeenCalledWith(
+        'mock-upload-id',
+        expect.any(Object),
+        expect.objectContaining({
+          filename: 'test.jpg'
+        }),
+        mockServer,
+        {
+          fileStatus: fileStatus.rejected,
+          hasError: true,
+          errorMessage: fileErrors.downloadFailed.message,
+          errorCode: fileErrors.downloadFailed.code
+        }
       )
     })
 
@@ -193,17 +199,15 @@ describe('#handleDownloadRequests', () => {
 
   describe('When download URL succeeds', () => {
     beforeEach(async () => {
-      const fakeStream = {
-        statusCode: 200,
-        headers: {
-          'content-type': 'image/jpeg',
-          'content-length': '1024'
-        },
-        on: jest.fn()
-      }
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      mockWreck.request.mockResolvedValue(fakeStream)
+      mockFetch.mockResolvedValue(
+        new Response(Buffer.alloc(1024), {
+          status: 200,
+          headers: {
+            'content-type': 'image/jpeg',
+            'content-length': '1024'
+          }
+        })
+      )
 
       mockFindUploadDetails.mockResolvedValue({
         uploadId: 'mock-upload-id',
@@ -222,10 +226,21 @@ describe('#handleDownloadRequests', () => {
       await handleDownloadRequests(baseMessage, 'mock-queue-url', mockServer)
     })
 
-    test('Should call Wreck.request with expected arguments', () => {
-      expect(Wreck.request).toHaveBeenCalledWith(
-        'GET',
-        'http://example.com/photo.jpg'
+    test('Should call fetch with expected URL', () => {
+      expect(mockFetch).toHaveBeenCalledWith('http://example.com/photo.jpg')
+    })
+
+    test('Should pass file metadata to handleFile', () => {
+      expect(mockHandleFile).toHaveBeenCalledWith(
+        'mock-upload-id',
+        expect.any(Object),
+        expect.objectContaining({
+          contentType: 'image/jpeg',
+          contentLength: 1024,
+          filename: 'photo.jpg'
+        }),
+        mockServer,
+        {}
       )
     })
 

@@ -1,4 +1,4 @@
-import Wreck from '@hapi/wreck'
+import { Readable } from 'node:stream'
 import { handleFile } from '~/src/server/upload-and-scan/helpers/handle-file.js'
 import { createUploadLogger } from '~/src/server/common/helpers/logging/logger.js'
 import {
@@ -49,28 +49,40 @@ export async function handleDownloadRequests(message, queueUrl, server) {
 
   const fileResponses = await Promise.all(
     downloadUrls.map(async (url) => {
-      const res = await Wreck.request('GET', url)
-      const contentType = res.headers['content-type']
-      const contentLengthHeader = res.headers['content-length']
+      const res = await fetch(url)
+      const contentType = res.headers.get('content-type') ?? undefined
+      const contentLengthHeader = res.headers.get('content-length')
       const contentLength = contentLengthHeader
         ? Number(contentLengthHeader)
         : undefined
 
       const filename = new URL(url).pathname.split('/').pop()
-      const file = { contentType, contentLength, fileStream: res, filename }
 
       let customRejection = {}
-      if (res?.statusCode && (res.statusCode < 200 || res.statusCode > 299)) {
-        const errBody = await Wreck.read(res).catch(() => Buffer.from(''))
-        uploadLogger.error(
-          `HTTP ${res.statusCode} fetching ${url}: ${errBody.toString()}`
-        )
+
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '')
+
+        uploadLogger.error(`HTTP ${res.status} fetching ${url}: ${errBody}`)
+
         customRejection = {
           fileStatus: fileStatus.rejected,
           hasError: true,
           errorMessage: fileErrors.downloadFailed.message,
           errorCode: fileErrors.downloadFailed.code
         }
+      }
+
+      const fileStream =
+        res.ok && res.body
+          ? Readable.from(res.body, { objectMode: false })
+          : Readable.from([])
+
+      const file = {
+        contentType,
+        contentLength,
+        fileStream,
+        filename
       }
 
       try {
@@ -98,8 +110,8 @@ export async function handleDownloadRequests(message, queueUrl, server) {
 
         return { responseValue, fileId, status: fileResponse.fileStatus }
       } finally {
-        if (!res.complete && typeof res.destroy === 'function') {
-          res.destroy()
+        if (!fileStream.readableEnded && !fileStream.destroyed) {
+          fileStream.destroy()
         }
       }
     })

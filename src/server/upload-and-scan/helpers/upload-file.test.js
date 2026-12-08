@@ -20,11 +20,17 @@ jest.mock('@aws-sdk/lib-storage', () => ({
   })
 }))
 
-jest.mock('file-type', () => ({
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  fromBuffer: jest.fn().mockResolvedValue({ mime: 'text/plain' })
-}))
+jest.mock(
+  'file-type',
+  () => ({
+    fileTypeFromBuffer: jest.fn(
+      /** @type {() => Promise<{ mime: string }>} */ (
+        () => Promise.resolve({ mime: 'text/plain' })
+      )
+    )
+  }),
+  { virtual: true }
+)
 
 jest.mock('~/src/server/common/helpers/s3/find-s3-content-length.js', () => ({
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment

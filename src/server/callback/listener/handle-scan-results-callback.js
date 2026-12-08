@@ -1,5 +1,3 @@
-import fetch from 'node-fetch'
-
 import { toScanResultResponse } from '~/src/server/common/helpers/scan-result-response.js'
 import { deleteSqsMessage } from '~/src/server/common/helpers/sqs/delete-sqs-message.js'
 import { createUploadLogger } from '~/src/server/common/helpers/logging/logger.js'

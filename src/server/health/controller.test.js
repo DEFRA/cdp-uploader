@@ -1,5 +1,28 @@
 import { createServer } from '~/src/server/index.js'
 
+// stop the real consumer from starting in the background
+jest.mock('sqs-consumer', () => ({
+  Consumer: {
+    create: jest.fn(() => ({
+      on: jest.fn(),
+      start: jest.fn(),
+      stop: jest.fn()
+    }))
+  }
+}))
+
+jest.mock(
+  'file-type',
+  () => ({
+    fileTypeFromBuffer: jest.fn(
+      /** @type {() => Promise<{ mime: string }>} */ (
+        () => Promise.resolve({ mime: 'text/plain' })
+      )
+    )
+  }),
+  { virtual: true }
+)
+
 describe('#healthController', () => {
   /** @type {Server} */
   let server
@@ -28,5 +51,5 @@ describe('#healthController', () => {
 })
 
 /**
- * @import { Server } from '@hapi/hapi'
+ * @import {Server} from '@hapi/hapi'
  */
