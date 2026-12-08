@@ -1,8 +1,8 @@
-$govuk-assets-path: '/public/assets/';
-$govuk-new-organisation-colours: true;
-$govuk-global-styles: true;
-
-@import 'pkg:govuk-frontend';
+@use "node_modules/govuk-frontend/dist/govuk" as * with (
+  $govuk-assets-path: "/public/assets/",
+  $govuk-new-organisation-colours: true,
+  $govuk-global-styles: true
+);
 
 @import 'variables/all';
 @import 'helpers/all';
