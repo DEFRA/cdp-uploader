@@ -1,4 +1,4 @@
-const fileDetailsPendingFixture = {
+export const fileDetailsPendingFixture = {
   uploadId: 'ba0a64c7-8b1c-4237-9256-b9c4a3c8fe68',
   fileId: 'd3e1ccfa-3f58-435d-af9a-dad7b20ab11b',
   fileStatus: 'pending',
@@ -9,5 +9,3 @@ const fileDetailsPendingFixture = {
   contentType: 'image/jpeg',
   filename: 'shoot.jpg'
 }
-
-export { fileDetailsPendingFixture }

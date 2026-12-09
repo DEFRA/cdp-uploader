@@ -182,6 +182,14 @@
         }
       }
     },
+    "s3Bucket": {
+      "type": "string",
+      "description": "S3 bucket the file will be moved to once the scanning is complete",
+      "example": "example-test-bucket",
+      "enum": [
+        "my-bucket"
+      ]
+    },
     "Model1": {
       "type": "object",
       "description": "Arbitrary key-value metadata to associate with this upload session. This metadata will be returned in subsequent Status responses.",
@@ -217,9 +225,7 @@
           "$ref": "#/definitions/downloadUrls"
         },
         "s3Bucket": {
-          "type": "string",
-          "description": "S3 bucket the file will be moved to once the scanning is complete",
-          "example": "example-test-bucket"
+          "$ref": "#/definitions/s3Bucket"
         },
         "s3Path": {
           "type": "string",

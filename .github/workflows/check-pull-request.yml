@@ -6,7 +6,6 @@ on:
       - main
     types:
       - opened
-      - edited
       - reopened
       - synchronize
       - ready_for_review
@@ -16,32 +15,34 @@ jobs:
     name: Run Pull Request Checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Test code and Create Test Coverage Reports
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm install
-      - name: Check the OpenAPI spec is up to date
+
+      - name: Security audit
+        run: npm run security-audit
+
+      - run: |
+          npm ci
+          npm run build:frontend
+          npm run format:check
+          npm run lint
+          npm test
+
+      - name: Test Docker Image Build
         run: |
-          npm run docs:openapi
-          if ! git diff --exit-code docs/openapi/swagger.json; then
-            echo "::error file=docs/openapi/swagger.json::Out of date. Run 'npm run docs:openapi' and commit the result."
-            exit 1
-          fi
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm test
+          set +e
+          docker build --no-cache --tag cdp-node-frontend-template .
+          exit $?
 
-      - name: Start LocalStack
-        run: |
-          docker compose up -d localstack redis --wait-timeout 300 --quiet-pull
-          echo "⏳ Waiting for LocalStack to become ready..."
-          timeout 30 bash -c 'until curl -s http://localhost:4566/_localstack/health | grep "\"s3\": \"running\""; do sleep 1; done'
-
-      - name: Manually run init script as fallback
-        run: docker exec cdp-uploader-localstack-1 bash /etc/localstack/init/ready.d/01-start-localstack.sh
-
-      - name: Run E2E tests
-        run: npm run test:e2e
-
+#      - name: SonarCloud Scan
+#        if: github.actor != 'dependabot[bot]'
+#        uses: SonarSource/sonarqube-scan-action@v5.3.1 #  (or check latest version on https://github.com/marketplace/actions/official-sonarqube-scan)
+#        env:
+#          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+#          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

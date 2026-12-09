@@ -1,4 +1,16 @@
-import { createServer } from '~/src/server/index.js'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+
+vi.mock('sqs-consumer', () => ({
+  Consumer: {
+    create: vi.fn(() => ({
+      on: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn()
+    }))
+  }
+}))
+
+import { createServer } from '#/server/index.js'
 
 describe('#healthController', () => {
   /** @type {Server} */
@@ -28,5 +40,5 @@ describe('#healthController', () => {
 })
 
 /**
- * @import { Server } from '@hapi/hapi'
+ * @import {Server} from '@hapi/hapi'
  */

@@ -1,6 +1,6 @@
-import { RedisService } from '~/src/server/common/helpers/redis/redis-service.js'
-import { buildRedisClient } from '~/src/server/common/helpers/redis/redis-client.js'
-import { config } from '~/src/config/index.js'
+import { RedisService } from '#/server/common/helpers/redis/redis-service.js'
+import { buildRedisClient } from '#/server/common/helpers/redis/redis-client.js'
+import { config } from '#/config/config.js'
 
 const redis = {
   plugin: {

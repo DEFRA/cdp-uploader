@@ -1,10 +1,10 @@
-import { config } from '~/src/config/index.js'
-import { uploadFile } from '~/src/server/upload-and-scan/helpers/upload-file.js'
-import { fileStatus } from '~/src/server/common/constants/file-status.js'
-import { fileErrors } from '~/src/server/common/constants/file-errors.js'
+import { config } from '#/config/config.js'
+import { uploadFile } from '#/server/upload-and-scan/helpers/upload-file.js'
+import { fileStatus } from '#/server/common/constants/file-status.js'
+import { fileErrors } from '#/server/common/constants/file-errors.js'
 import { filesize } from 'filesize'
 import crypto from 'node:crypto'
-import { createFileLogger } from '~/src/server/common/helpers/logging/logger.js'
+import { createFileLogger } from '#/server/common/helpers/logging/logger.js'
 import mime from 'mime-types'
 import rfc2047 from 'rfc2047'
 
@@ -15,7 +15,7 @@ async function handleFile(
   uploadId,
   uploadDetails,
   file,
-  { logger, s3, redis, metrics },
+  { s3, dynamoDb, metrics, logger },
   customRejection = {}
 ) {
   const fileId = crypto.randomUUID()
@@ -76,7 +76,7 @@ async function handleFile(
   }
 
   if (!response.missing) {
-    await redis.storeFileDetails(fileId, response)
+    await dynamoDb.storeFileDetails(uploadId, fileId, response)
   }
   return response
 }

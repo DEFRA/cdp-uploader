@@ -1,0 +1,36 @@
+import { config } from '#/config/config.js'
+
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
+import { DynamoDbService } from '#/server/common/helpers/dynamodb/dynamodb-service.js'
+
+export const dynamoDb = {
+  plugin: {
+    name: 'dynamoDbService',
+    version: '0.1.0',
+    register(server, options) {
+      const client = new DynamoDBClient(options.clientOptions ?? {})
+
+      const dbService = new DynamoDbService(
+        client,
+        options.tableName,
+        options.ttl
+      )
+
+      server.decorate('request', 'dynamoDb', dbService)
+      server.decorate('server', 'dynamoDb', dbService)
+
+      server.events.on('stop', () => {
+        server.logger.info(`Closing DynamoDB client`)
+        client.destroy()
+      })
+    }
+  },
+  options: {
+    clientOptions: {
+      region: config.get('aws.region'),
+      endpoint: config.get('aws.dynamoDb.endpoint')
+    },
+    tableName: config.get('aws.dynamoDb.session.tableName'),
+    ttl: config.get('aws.dynamoDb.session.ttl')
+  }
+}

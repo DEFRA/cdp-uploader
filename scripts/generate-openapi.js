@@ -4,8 +4,8 @@ import hapi from '@hapi/hapi'
 import HapiSwagger from 'hapi-swagger'
 import Vision from '@hapi/vision'
 
-import { router } from '~/src/server/router.js'
-import { swaggerOptions } from '~/src/server/swagger-options.js'
+import { router } from '#/server/router.js'
+import { swaggerOptions } from '#/server/swagger-options.js'
 
 const outputFile = path.resolve(process.argv[2] ?? 'docs/openapi/swagger.json')
 

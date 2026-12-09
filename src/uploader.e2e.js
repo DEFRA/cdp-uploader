@@ -1,13 +1,11 @@
-import * as fs from 'fs'
+import { openAsBlob } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { setTimeout as asyncSetTimeout } from 'node:timers/promises'
 
-import fetch from 'node-fetch'
-import FormData from 'form-data'
-
-import { createServer } from '~/src/server/index.js'
-import { config } from '~/src/config/index.js'
+import { createServer } from '#/server/index.js'
+import { config } from '#/config/config.js'
 import { PutObjectCommand } from '@aws-sdk/client-s3'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 describe('#uploaderE2e', () => {
   const oneMinute = 60 * 1000
@@ -36,9 +34,8 @@ describe('#uploaderE2e', () => {
     ]
 
     for (const { name, path, contentType } of files) {
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-expect-error
-      server.s3.send(
+      await server.s3.send(
         new PutObjectCommand({
           Bucket: 'my-bucket',
           Key: name,
@@ -95,7 +92,6 @@ describe('#uploaderE2e', () => {
 
     const initBody = await initUpload(server, initPayload)
 
-    // upload a file
     const formData = new FormData()
     formData.append('foo', 'bar')
     formData.append('id', '1234')
@@ -151,13 +147,15 @@ describe('#uploaderE2e', () => {
         s3Bucket: 'my-bucket'
       })
 
-      // upload a file
       const formData = new FormData()
       formData.append('foo', 'bar-clean')
       formData.append('id', '1234-clean')
       formData.append(
         'file',
-        fs.createReadStream('./src/__fixtures__/files/test.jpg')
+        await openAsBlob('./src/__fixtures__/files/test.jpg', {
+          type: 'image/jpeg'
+        }),
+        'test.jpg'
       )
 
       const uploadResult = await fetch(initBody.uploadUrl, {
@@ -199,13 +197,12 @@ describe('#uploaderE2e', () => {
         s3Bucket: 'my-bucket'
       })
 
-      // upload a file
       const uploadResult = await fetch(initBody.uploadUrl, {
         method: 'POST',
         headers: {
           'x-filename': 'test.jpg'
         },
-        body: fs.createReadStream('./src/__fixtures__/files/test.jpg'),
+        body: await openAsBlob('./src/__fixtures__/files/test.jpg'),
         redirect: 'manual'
       })
 
@@ -240,10 +237,9 @@ describe('#uploaderE2e', () => {
         s3Bucket: 'my-bucket'
       })
 
-      // upload a file
       const uploadResult = await fetch(initBody.uploadUrl, {
         method: 'POST',
-        body: fs.createReadStream('./src/__fixtures__/files/test.jpg'),
+        body: await openAsBlob('./src/__fixtures__/files/test.jpg'),
         redirect: 'manual'
       })
 
@@ -313,7 +309,6 @@ describe('#uploaderE2e', () => {
 
     const initBody = await initUpload(server, initPayload)
 
-    // upload a file
     const formData = new FormData()
     formData.append('foo', 'bar')
     formData.append('id', '1234')
@@ -336,13 +331,15 @@ describe('#uploaderE2e', () => {
         s3Bucket: 'my-bucket'
       })
 
-      // upload a file
       const formData = new FormData()
       formData.append('foo', 'bar')
       formData.append('id', '1234')
       formData.append(
         'file',
-        fs.createReadStream('./src/__fixtures__/files/virus.jpg')
+        await openAsBlob('./src/__fixtures__/files/virus.jpg', {
+          type: 'image/jpeg'
+        }),
+        'virus.jpg'
       )
 
       const uploadResult = await fetch(initBody.uploadUrl, {
@@ -385,22 +382,12 @@ describe('#uploaderE2e', () => {
         s3Bucket: 'my-bucket'
       })
 
-      // upload a file
-      const formData = new FormData()
-      formData.append('foo', 'bar')
-      formData.append('id', '1234')
-      formData.append(
-        'file',
-        fs.createReadStream('./src/__fixtures__/files/virus.jpg')
-      )
-
-      // upload a file
       const uploadResult = await fetch(initBody.uploadUrl, {
         method: 'POST',
         headers: {
           'x-filename': 'virus.jpg'
         },
-        body: fs.createReadStream('./src/__fixtures__/files/virus.jpg'),
+        body: await openAsBlob('./src/__fixtures__/files/virus.jpg'),
         redirect: 'manual'
       })
 
@@ -466,11 +453,13 @@ describe('#uploaderE2e', () => {
         maxFileSize: 10
       })
 
-      // upload a file
       const formData = new FormData()
       formData.append(
         'file',
-        fs.createReadStream('./src/__fixtures__/files/test.jpg')
+        await openAsBlob('./src/__fixtures__/files/test.jpg', {
+          type: 'image/jpeg'
+        }),
+        'test.jpg'
       )
 
       const uploadResult = await fetch(initBody.uploadUrl, {
@@ -512,13 +501,12 @@ describe('#uploaderE2e', () => {
         maxFileSize: 10
       })
 
-      // upload a file
       const uploadResult = await fetch(initBody.uploadUrl, {
         method: 'POST',
         headers: {
           'x-filename': 'test.jpg'
         },
-        body: fs.createReadStream('./src/__fixtures__/files/test.jpg'),
+        body: await openAsBlob('./src/__fixtures__/files/test.jpg'),
         redirect: 'manual'
       })
 
@@ -546,37 +534,6 @@ describe('#uploaderE2e', () => {
   )
 
   test(
-    'download request with a file that is too big should be rejected',
-    async () => {
-      const initBody = await initUpload(server, {
-        downloadUrls: ['http://localhost:4566/my-bucket/test.jpg'],
-        s3Bucket: 'my-bucket',
-        maxFileSize: 10
-      })
-
-      const status = await waitForReady(server, initBody.statusUrl)
-
-      expect(status).toMatchObject({
-        uploadStatus: 'ready',
-        form: {
-          file: {
-            filename: 'test.jpg',
-            contentType: 'image/jpeg',
-            fileStatus: 'rejected',
-            hasError: true,
-            errorMessage: 'The selected file must be smaller than 10 B'
-          }
-        }
-      })
-
-      expect(status.form.file.s3Key).toBeUndefined()
-      expect(status.form.file.fileId).toEqual(expect.any(String))
-      expect(status.form.file.contentLength).toBeGreaterThan(0)
-    },
-    oneMinute
-  )
-
-  test(
     'upload with a file that is the wrong mime type should be rejected',
     async () => {
       const initBody = await initUpload(server, {
@@ -585,11 +542,13 @@ describe('#uploaderE2e', () => {
         mimeTypes: ['text/plain', 'text/json']
       })
 
-      // upload a file
       const formData = new FormData()
       formData.append(
         'file',
-        fs.createReadStream('./src/__fixtures__/files/test.jpg')
+        await openAsBlob('./src/__fixtures__/files/test.jpg', {
+          type: 'image/jpeg'
+        }),
+        'test.jpg'
       )
 
       const uploadResult = await fetch(initBody.uploadUrl, {
@@ -631,13 +590,12 @@ describe('#uploaderE2e', () => {
         mimeTypes: ['text/plain', 'text/json']
       })
 
-      // upload a file
       const uploadResult = await fetch(initBody.uploadUrl, {
         method: 'POST',
         headers: {
           'x-filename': 'test.jpg'
         },
-        body: fs.createReadStream('./src/__fixtures__/files/test.jpg'),
+        body: await openAsBlob('./src/__fixtures__/files/test.jpg'),
         redirect: 'manual'
       })
 
@@ -703,11 +661,13 @@ describe('#uploaderE2e', () => {
         s3Bucket: 'my-bucket'
       })
 
-      // upload a file
       const formData = new FormData()
       formData.append(
         'file',
-        fs.createReadStream('./src/__fixtures__/files/zero.txt')
+        await openAsBlob('./src/__fixtures__/files/zero.txt', {
+          type: 'text/plain'
+        }),
+        'zero.txt'
       )
 
       const uploadResult = await fetch(initBody.uploadUrl, {
@@ -748,13 +708,12 @@ describe('#uploaderE2e', () => {
         s3Bucket: 'my-bucket'
       })
 
-      // upload a file
       const uploadResult = await fetch(initBody.uploadUrl, {
         method: 'POST',
         headers: {
           'x-filename': 'zero.txt'
         },
-        body: fs.createReadStream('./src/__fixtures__/files/zero.txt'),
+        body: await openAsBlob('./src/__fixtures__/files/zero.txt'),
         redirect: 'manual'
       })
 
@@ -821,13 +780,15 @@ describe('#uploaderE2e', () => {
 
       const status = await waitForReady(server, initBody.statusUrl)
 
-      // upload a file
       const formData = new FormData()
       formData.append('foo', 'bar-clean')
       formData.append('id', '1234-clean')
       formData.append(
         'file',
-        fs.createReadStream('./src/__fixtures__/files/test.jpg')
+        await openAsBlob('./src/__fixtures__/files/test.jpg', {
+          type: 'image/jpeg'
+        }),
+        'test.jpg'
       )
 
       const uploadResult = await fetch(

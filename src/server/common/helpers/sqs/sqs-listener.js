@@ -1,10 +1,10 @@
 import { Consumer } from 'sqs-consumer'
 
-import { config } from '~/src/config/index.js'
-import { handleScanResult } from '~/src/server/scan/listener/handle-scan-result.js'
-import { handleScanResultsCallback } from '~/src/server/callback/listener/handle-scan-results-callback.js'
-import { handleMockVirusScanner } from '~/src/server/test-harness/mock-virus-scanner.js'
-import { handleDownloadRequests } from '~/src/server/download-urls/listener/handle-download-requests.js'
+import { config } from '#/config/config.js'
+import { handleScanResult } from '#/server/scan/listener/handle-scan-result.js'
+import { handleScanResultsCallback } from '#/server/callback/listener/handle-scan-results-callback.js'
+import { handleMockVirusScanner } from '#/server/test-harness/mock-virus-scanner.js'
+import { handleDownloadRequests } from '#/server/download-urls/listener/handle-download-requests.js'
 
 /**
  * @typedef {StopOptions} StopOptions
@@ -68,7 +68,7 @@ const sqsListener = {
   }
 }
 
-const scanResultListener = {
+export const scanResultListener = {
   plugin: sqsListener,
   options: {
     config: config.get('sqsScanResults'),
@@ -77,7 +77,7 @@ const scanResultListener = {
   }
 }
 
-const scanResultCallbackListener = {
+export const scanResultCallbackListener = {
   plugin: sqsListener,
   options: {
     config: config.get('sqsScanResultsCallback'),
@@ -86,7 +86,7 @@ const scanResultCallbackListener = {
   }
 }
 
-const downloadRequestsListener = {
+export const downloadRequestsListener = {
   plugin: sqsListener,
   options: {
     config: config.get('sqsDownloadRequests'),
@@ -95,7 +95,7 @@ const downloadRequestsListener = {
   }
 }
 
-const mockClamavListener = {
+export const mockClamavListener = {
   plugin: sqsListener,
   options: {
     config: config.get('sqsMockClamav'),
@@ -104,12 +104,6 @@ const mockClamavListener = {
   }
 }
 
-export {
-  scanResultListener,
-  scanResultCallbackListener,
-  downloadRequestsListener,
-  mockClamavListener
-}
 /**
  * @import {StopOptions} from 'sqs-consumer'
  */

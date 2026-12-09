@@ -1,23 +1,24 @@
-import { config } from '~/src/config/index.js'
+import { config } from '#/config/config.js'
 import {
   isReady,
   isUploadPending,
   uploadStatus
-} from '~/src/server/common/helpers/upload-status.js'
-import { fileStatus } from '~/src/server/common/constants/file-status.js'
-import { sendSqsMessageFifo } from '~/src/server/common/helpers/sqs/send-sqs-message.js'
-import { createFileLogger } from '~/src/server/common/helpers/logging/logger.js'
+} from '#/server/common/helpers/upload-status.js'
+import { fileStatus } from '#/server/common/constants/file-status.js'
+import { sendSqsMessageFifo } from '#/server/common/helpers/sqs/send-sqs-message.js'
+import { createFileLogger } from '#/server/common/helpers/logging/logger.js'
 
 const callbackQueueUrl = config.get('sqsScanResultsCallback.queueUrl')
 
 async function processScanComplete(
   uploadId,
   fileId,
-  { redis, logger, sqs, metrics }
+  { dynamoDb, logger, sqs, metrics }
 ) {
-  const uploadAndFiles = await redis.findUploadAndFiles(uploadId)
-  const files = uploadAndFiles?.files
-  const uploadDetails = uploadAndFiles?.uploadDetails
+  const uploadDetails = await dynamoDb.findUploadDetails(uploadId)
+  const files = Object.values(uploadDetails?.files ?? {})
+
+  // todo do we want to separate the files out?
   const fileLogger = createFileLogger(logger, uploadDetails, fileId)
   const isPending = isUploadPending(uploadDetails.uploadStatus)
 
@@ -34,7 +35,7 @@ async function processScanComplete(
     uploadDetails.numberOfRejectedFiles = numberOfRejectedFiles(files)
     uploadDetails.uploadProcessingTime = processingTime
 
-    await redis.storeUploadDetails(uploadId, uploadDetails)
+    await dynamoDb.storeUploadDetails(uploadDetails)
 
     const readyFileLogger = createFileLogger(logger, uploadDetails, fileId)
     const fileSizes = files

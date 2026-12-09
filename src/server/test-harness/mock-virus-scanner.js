@@ -1,8 +1,8 @@
 import { SendMessageCommand } from '@aws-sdk/client-sqs'
 import { HeadObjectCommand } from '@aws-sdk/client-s3'
 
-import { deleteSqsMessage } from '~/src/server/common/helpers/sqs/delete-sqs-message.js'
-import { config } from '~/src/config/index.js'
+import { deleteSqsMessage } from '#/server/common/helpers/sqs/delete-sqs-message.js'
+import { config } from '#/config/config.js'
 
 async function handleMockVirusScanner(message, queue, server) {
   try {
@@ -52,7 +52,7 @@ async function getObjectMetadata(server, key) {
     const headObjectResult = await server.s3.send(headObjectCommand)
     return headObjectResult?.Metadata ?? {}
   } catch (e) {
-    server.log.error(e)
+    server.logger.error(e)
     return {}
   }
 }

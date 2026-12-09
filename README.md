@@ -141,16 +141,16 @@ Example `/initiate` download request:
 
 ### Body parameters:
 
-| Parameter name | Description                                                           | Required |
-| -------------- | --------------------------------------------------------------------- |----------|
-| redirect       | URL to redirect to after file has been successfully uploaded. Cannot be used together with downloadUrls.         | no       |
-| downloadUrls | List of URLs pointing to files that should be downloaded and scanned. Cannot be used together with redirect. | no |
-| s3Bucket       | S3 bucket that file will be moved to once the scanning is complete    | yes      |
-| s3Path         | 'Folder' in bucket where scanned files will be placed                 | no       |
-| callback       | Url that will be called once all files in upload have been scanned    | no       |
-| metadata       | Map of additional information related to upload                       | no       |
-| mimeTypes      | List of accepted mimeTypes                                            | no       |
-| maxFileSize    | Maximum size in bytes that a file can be (10MB is 10 \* 1000 \* 1000) | no       |
+| Parameter name | Description                                                                                                  | Required |
+| -------------- | ------------------------------------------------------------------------------------------------------------ | -------- |
+| redirect       | URL to redirect to after file has been successfully uploaded. Cannot be used together with downloadUrls.     | no       |
+| downloadUrls   | List of URLs pointing to files that should be downloaded and scanned. Cannot be used together with redirect. | no       |
+| s3Bucket       | S3 bucket that file will be moved to once the scanning is complete                                           | yes      |
+| s3Path         | 'Folder' in bucket where scanned files will be placed                                                        | no       |
+| callback       | Url that will be called once all files in upload have been scanned                                           | no       |
+| metadata       | Map of additional information related to upload                                                              | no       |
+| mimeTypes      | List of accepted mimeTypes                                                                                   | no       |
+| maxFileSize    | Maximum size in bytes that a file can be (10MB is 10 \* 1000 \* 1000)                                        | no       |
 
 > [!NOTE]
 > We will generate an uploadId for the upload and fileIds for files in the upload request. Files (objects) will be moved
@@ -158,8 +158,8 @@ Example `/initiate` download request:
 > provided.
 >
 > The /initiate endpoint now supports initiating uploads via download URLs.
-You can either specify a redirect or downloadUrls, but not both.
-When downloadUrls are provided, cdp-uploader downloads and scans the files asynchronously on behalf of the caller.
+> You can either specify a redirect or downloadUrls, but not both.
+> When downloadUrls are provided, cdp-uploader downloads and scans the files asynchronously on behalf of the caller.
 
 ### Example response
 
@@ -172,7 +172,7 @@ When downloadUrls are provided, cdp-uploader downloads and scans the files async
 ```
 
 | Parameter name | Description                                                                                                   | Required |
-| -------------- |---------------------------------------------------------------------------------------------------------------|----------|
+| -------------- | ------------------------------------------------------------------------------------------------------------- | -------- |
 | uploadId       | Identifier used for the upload                                                                                | yes      |
 | uploadUrl      | Url which must be used for the upload. If the initiate was a download request, this field will not be present | no       |
 | statusUrl      | Endpoint that can be polled for status of upload                                                              | yes      |
@@ -181,20 +181,20 @@ When downloadUrls are provided, cdp-uploader downloads and scans the files async
 
 ### Path Parameters
 
-| Parameter Name | Description |
-| -------------- | ------------------------------------------------------------------------ |
-| `uploadId` | Unique ID for the upload. The `uploadId` is provided via the `/initiate` call. |
+| Parameter Name | Description                                                                    |
+| -------------- | ------------------------------------------------------------------------------ |
+| `uploadId`     | Unique ID for the upload. The `uploadId` is provided via the `/initiate` call. |
 
 ### Description
 
 The `/upload-and-scan/{uploadId}` endpoint supports two types of POST requests:
 
 1. **Browser uploads (multipart/form-data):** For public-facing forms or user-facing applications where a file is
-submitted directly from the browser.
+   submitted directly from the browser.
 
 2. **API uploads (binary or JSON body):** For integrations from other government departments or data centres that need
-to programmatically upload files. These can use a direct `POST` request with an appropriate `Content-Type` header
-(e.g. `application/octet-stream`) and an optional `x-filename` header for metadata.
+   to programmatically upload files. These can use a direct `POST` request with an appropriate `Content-Type` header
+   (e.g. `application/octet-stream`) and an optional `x-filename` header for metadata.
 
 This flexibility allows simple integration with automated or API-based workflows as well as traditional web forms.
 
@@ -234,6 +234,7 @@ For **API integrations**, this redirect can be ignored — frontend clients shou
 (for example, by using fetch with redirect: 'manual' or an equivalent mechanism).
 
 Instead, the integration can rely on one of the following approaches:
+
 - Callback (optional): If a callback URL is configured, the CDP Uploader will send a callback once the virus scan is complete, including the scan result and file metadata.
 - Polling: If no callback URL is configured, the tenant or API client can poll the status endpoint to check the progress and outcome of the upload.
 
@@ -324,6 +325,7 @@ browser.
 ### Example response with downloadUrls
 
 If a single download URL was provided:
+
 ```json
 {
   "uploadStatus": "ready",
@@ -392,16 +394,15 @@ If multiple download URLs were provided:
 ```
 
 | Scenario                                    | Behaviour                                                                              |
-| ------------------------------------------- |----------------------------------------------------------------------------------------|
+| ------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `redirect` provided                         | Uploader waits for browser uploads - scanned asynchronously                            |
 | `downloadUrls` provided                     | Files are downloaded and scanned **automatically and asynchronously** by cdp-uploader. |
 | Both `redirect` and `downloadUrls` provided | Request is rejected with an error message (mutually exclusive).                        |
 | Multiple `downloadUrls` provided            | Response includes an array under `form.files`.                                         |
 | Single `downloadUrl` provided               | Response includes a single `form.file` object.                                         |
 
-
 | Parameter Name        | Description                                                                                                                                                  |
-| --------------------- |--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | uploaderStatus        | Have all scans completed, can be `initiated`, `pending` or `ready`                                                                                           |
 | metadata              | Extra data and identified set by the requesting service in the /initialize call. Returned exactly as they were presented                                     |
 | form                  | An object representing each field in the multipart request. Text fields are preserved exactly as they were sent, file fields contain details about the file. |
@@ -422,8 +423,8 @@ If multiple download URLs were provided:
 | s3Bucket            | S3 bucket where scanned file is moved. Only set if file status is `complete`                                                       |
 | s3Key               | S3 Path where scanned file is moved. Includes path prefix if set. Only set when fileStatus is `complete`                           |
 | hasError            | `true/false` Only set to true if the file has been rejected or could not be delivered. Reason is supplied in `errorMessage` field. |
-| errorCode           | Stable error identifier for localisation/integration logic. Only present when `hasError` is `true`.                                 |
-| errorParams         | Optional parameters used by some `errorCode` values (for example max file size). Only present when applicable.                      |
+| errorCode           | Stable error identifier for localisation/integration logic. Only present when `hasError` is `true`.                                |
+| errorParams         | Optional parameters used by some `errorCode` values (for example max file size). Only present when applicable.                     |
 | errorMessage        | Reason why file was rejected. Error message is based on GDS design guidelines and can be show directly to the end-user.            |
 
 ### Error Handling
@@ -439,15 +440,14 @@ A rejected file has the following data set:
 
 The `errorMessage` field is a text description of why the file was rejected.
 
-| Cause                                                                                       | errorCode              | errorParams                   | errorMessage                                            |
-|---------------------------------------------------------------------------------------------|------------------------|-------------------------------|---------------------------------------------------------|
-| Virus detected                                                                              | `FILE_VIRUS`           | —                             | `The selected file contains a virus`                    |
-| File is empty                                                                               | `FILE_EMPTY`           | —                             | `The selected file is empty`                            |
-| File size exceeds max size (either set in the /init call or the uploaders max default 100M) | `FILE_TOO_LARGE`       | `{ "maxFileSize": <bytes>, "maxFileSizeFormatted": "<size>" }`  | `The selected file must be smaller than $MAXSIZE`       |
-| File doesn't match the mime types set in the init call                                      | `FILE_INVALID_TYPE`    | `{ "mimeTypes": [...], "fileExtensions": [...] }`      | `The selected file must be a $MIMETYPES`                |
-| Server-side upload/scan failure (including virus scan limit exceeded)                       | `FILE_UPLOAD_FAILED`   | —                             | `The selected file could not be uploaded – try again`   |
-| Failed download                                                                             | `FILE_DOWNLOAD_FAILED` | —                             | `The selected file could not be downloaded`             |
-
+| Cause                                                                                       | errorCode              | errorParams                                                    | errorMessage                                          |
+| ------------------------------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------- | ----------------------------------------------------- |
+| Virus detected                                                                              | `FILE_VIRUS`           | —                                                              | `The selected file contains a virus`                  |
+| File is empty                                                                               | `FILE_EMPTY`           | —                                                              | `The selected file is empty`                          |
+| File size exceeds max size (either set in the /init call or the uploaders max default 100M) | `FILE_TOO_LARGE`       | `{ "maxFileSize": <bytes>, "maxFileSizeFormatted": "<size>" }` | `The selected file must be smaller than $MAXSIZE`     |
+| File doesn't match the mime types set in the init call                                      | `FILE_INVALID_TYPE`    | `{ "mimeTypes": [...], "fileExtensions": [...] }`              | `The selected file must be a $MIMETYPES`              |
+| Server-side upload/scan failure (including virus scan limit exceeded)                       | `FILE_UPLOAD_FAILED`   | —                                                              | `The selected file could not be uploaded – try again` |
+| Failed download                                                                             | `FILE_DOWNLOAD_FAILED` | —                                                              | `The selected file could not be downloaded`           |
 
 The messages are based on the [GDS File Upload guidelines](https://design-system.service.gov.uk/components/file-upload/)
 
@@ -465,7 +465,8 @@ const messages = {
       `The selected file must be smaller than ${maxFileSizeFormatted ?? `${maxFileSize} bytes`}`,
     FILE_INVALID_TYPE: ({ mimeTypes, fileExtensions }) =>
       `The selected file must be a ${(fileExtensions ?? mimeTypes ?? []).join(', ')}`,
-    FILE_UPLOAD_FAILED: () => 'The selected file could not be uploaded – try again',
+    FILE_UPLOAD_FAILED: () =>
+      'The selected file could not be uploaded – try again',
     FILE_DOWNLOAD_FAILED: () => 'The selected file could not be downloaded'
   }
 }
@@ -500,33 +501,33 @@ The request is sent with `Content-Type: application/json`.
 
 ### Callback payload
 
-| Field                 | Type     | Description                                                                                                            |
-| --------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `uploadStatus`        | `string` | Always `"ready"` when the callback fires. All scans have completed.                                                    |
-| `metadata`            | `object` | The metadata object supplied in the `/initiate` request, returned exactly as provided. `undefined` if none was set.     |
-| `form`                | `object` | An object representing each field in the multipart request (or download). See [File fields in callback](#file-fields-in-callback) below. |
+| Field                   | Type     | Description                                                                                                                                       |
+| ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `uploadStatus`          | `string` | Always `"ready"` when the callback fires. All scans have completed.                                                                               |
+| `metadata`              | `object` | The metadata object supplied in the `/initiate` request, returned exactly as provided. `undefined` if none was set.                               |
+| `form`                  | `object` | An object representing each field in the multipart request (or download). See [File fields in callback](#file-fields-in-callback) below.          |
 | `numberOfRejectedFiles` | `number` | Count of files rejected (virus, scan failure, empty, too large, wrong mime type, download failure, or server error). Always present in callbacks. |
 
 ### File fields in callback
 
 Text form fields are preserved as-is. File fields are objects with the following properties:
 
-| Field                 | Type               | Nullable | Description                                                                                                                                                      |
-| --------------------- | ------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fileId`              | `string`           | no       | UUID of the file, assigned by cdp-uploader.                                                                                                                      |
-| `filename`            | `string`           | yes      | Original filename from the multipart upload or derived from the download URL. Absent when no filename was provided.                                              |
-| `contentType`         | `string`           | yes      | The MIME type as declared in the multipart upload (or from the `Content-Type` header for download URLs). Absent when not provided.                               |
-| `detectedContentType` | `string`           | yes      | The MIME type detected by cdp-uploader from the file's magic bytes. `undefined` for file types that cannot be detected (e.g. plain text, CSV, JSON) or when the file was rejected before upload. |
-| `contentLength`       | `number`           | yes      | Size of the file in bytes as measured after upload to S3. `undefined` if the file was rejected before upload completed.                                          |
-| `checksumSha256`      | `string`           | yes      | Base64-encoded SHA-256 checksum of the file. `undefined` if the file was rejected before upload completed.                                                       |
-| `fileStatus`          | `string`           | no       | `"complete"` if the file passed the virus scan and was delivered, `"rejected"` if the file was rejected for any reason.                                          |
-| `s3Bucket`            | `string`           | yes      | Destination S3 bucket. Only set when `fileStatus` is `"complete"`.                                                                                               |
-| `s3Key`               | `string`           | yes      | S3 object key (includes `s3Path` prefix if one was set in `/initiate`). Only set when `fileStatus` is `"complete"`.                                              |
-| `hasError`            | `boolean`          | yes      | `true` when the file has been rejected. `undefined` otherwise.                                                                                                   |
-| `errorCode`           | `string`           | yes      | Stable identifier for the rejection reason. Only present when `hasError` is `true`.                                                                              |
-| `errorParams`         | `object`           | yes      | Optional parameters for the error code (for example `{ "maxFileSize": 10000000, "maxFileSizeFormatted": "10 MB" }`).                                                                              |
-| `errorMessage`        | `string`           | yes      | Human-readable reason for rejection, suitable for displaying to end users (follows [GDS File Upload guidelines](https://design-system.service.gov.uk/components/file-upload/)). Only present when `hasError` is `true`. |
-| `downloadUrl`         | `string`           | yes      | The original download URL. Only present for uploads initiated via `downloadUrls`.                                                                                |
+| Field                 | Type      | Nullable | Description                                                                                                                                                                                                             |
+| --------------------- | --------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fileId`              | `string`  | no       | UUID of the file, assigned by cdp-uploader.                                                                                                                                                                             |
+| `filename`            | `string`  | yes      | Original filename from the multipart upload or derived from the download URL. Absent when no filename was provided.                                                                                                     |
+| `contentType`         | `string`  | yes      | The MIME type as declared in the multipart upload (or from the `Content-Type` header for download URLs). Absent when not provided.                                                                                      |
+| `detectedContentType` | `string`  | yes      | The MIME type detected by cdp-uploader from the file's magic bytes. `undefined` for file types that cannot be detected (e.g. plain text, CSV, JSON) or when the file was rejected before upload.                        |
+| `contentLength`       | `number`  | yes      | Size of the file in bytes as measured after upload to S3. `undefined` if the file was rejected before upload completed.                                                                                                 |
+| `checksumSha256`      | `string`  | yes      | Base64-encoded SHA-256 checksum of the file. `undefined` if the file was rejected before upload completed.                                                                                                              |
+| `fileStatus`          | `string`  | no       | `"complete"` if the file passed the virus scan and was delivered, `"rejected"` if the file was rejected for any reason.                                                                                                 |
+| `s3Bucket`            | `string`  | yes      | Destination S3 bucket. Only set when `fileStatus` is `"complete"`.                                                                                                                                                      |
+| `s3Key`               | `string`  | yes      | S3 object key (includes `s3Path` prefix if one was set in `/initiate`). Only set when `fileStatus` is `"complete"`.                                                                                                     |
+| `hasError`            | `boolean` | yes      | `true` when the file has been rejected. `undefined` otherwise.                                                                                                                                                          |
+| `errorCode`           | `string`  | yes      | Stable identifier for the rejection reason. Only present when `hasError` is `true`.                                                                                                                                     |
+| `errorParams`         | `object`  | yes      | Optional parameters for the error code (for example `{ "maxFileSize": 10000000, "maxFileSizeFormatted": "10 MB" }`).                                                                                                    |
+| `errorMessage`        | `string`  | yes      | Human-readable reason for rejection, suitable for displaying to end users (follows [GDS File Upload guidelines](https://design-system.service.gov.uk/components/file-upload/)). Only present when `hasError` is `true`. |
+| `downloadUrl`         | `string`  | yes      | The original download URL. Only present for uploads initiated via `downloadUrls`.                                                                                                                                       |
 
 ### Example: successful upload callback
 
@@ -650,7 +651,7 @@ E.g. as `export` commands if using **bash**, or `.envrc` if using [**direnv**](h
 | `mockVirusScanEnabled` | MOCK_VIRUS_SCAN_ENABLED | false   |          | Boolean. Useful in local development                                                                  |
 
 There are several other configs, such as AWS details, SQS queue names, polling times etc.
-For more details and other service configuration look in `src/config/index.js`
+For more details and other service configuration look in `src/config/config.js`
 
 # Local development
 

@@ -1,27 +1,27 @@
-import Wreck from '@hapi/wreck'
-import { handleFile } from '~/src/server/upload-and-scan/helpers/handle-file.js'
-import { createUploadLogger } from '~/src/server/common/helpers/logging/logger.js'
+import { Readable } from 'node:stream'
+import { handleFile } from '#/server/upload-and-scan/helpers/handle-file.js'
+import { createUploadLogger } from '#/server/common/helpers/logging/logger.js'
 import {
   isInitiated,
   uploadStatus
-} from '~/src/server/common/helpers/upload-status.js'
-import { processScanComplete } from '~/src/server/scan/listener/helpers/process-scan-complete.js'
-import { fileErrors } from '~/src/server/common/constants/file-errors.js'
-import { fileStatus } from '~/src/server/common/constants/file-status.js'
-import { deleteSqsMessage } from '~/src/server/common/helpers/sqs/delete-sqs-message.js'
+} from '#/server/common/helpers/upload-status.js'
+import { processScanComplete } from '#/server/scan/listener/helpers/process-scan-complete.js'
+import { fileErrors } from '#/server/common/constants/file-errors.js'
+import { fileStatus } from '#/server/common/constants/file-status.js'
+import { deleteSqsMessage } from '#/server/common/helpers/sqs/delete-sqs-message.js'
 
 export async function handleDownloadRequests(message, queueUrl, server) {
-  const { logger, redis, metrics } = server
+  const { logger, dynamoDb, metrics, sqs } = server
   const receiptHandle = message.ReceiptHandle
   const payload = JSON.parse(message.Body)
   const uploadId = payload.uploadId
 
-  const uploadDetails = await redis.findUploadDetails(uploadId)
+  const uploadDetails = await dynamoDb.findUploadDetails(uploadId)
   const uploadLogger = createUploadLogger(logger, uploadDetails)
 
   if (!uploadDetails) {
     uploadLogger.error(`uploadId ${uploadId} not found. Deleting SQS message`)
-    await deleteSqsMessage(server.sqs, queueUrl, receiptHandle)
+    await deleteSqsMessage(sqs, queueUrl, receiptHandle)
     return
   }
   uploadLogger.debug({ uploadDetails }, `Download urls request received`)
@@ -31,7 +31,7 @@ export async function handleDownloadRequests(message, queueUrl, server) {
     uploadLogger.warn(
       `uploadId ${uploadId} has already been used to download files`
     )
-    await deleteSqsMessage(server.sqs, queueUrl, receiptHandle)
+    await deleteSqsMessage(sqs, queueUrl, receiptHandle)
     return
   }
 
@@ -45,32 +45,44 @@ export async function handleDownloadRequests(message, queueUrl, server) {
     uploadDetails.uploadStatus = uploadStatus.ready.description
   }
 
-  await redis.storeUploadDetails(uploadId, uploadDetails)
+  await dynamoDb.storeUploadDetails(uploadDetails)
 
   const fileResponses = await Promise.all(
     downloadUrls.map(async (url) => {
-      const res = await Wreck.request('GET', url)
-      const contentType = res.headers['content-type']
-      const contentLengthHeader = res.headers['content-length']
+      const res = await fetch(url)
+      const contentType = res.headers.get('content-type') ?? undefined
+      const contentLengthHeader = res.headers.get('content-length')
       const contentLength = contentLengthHeader
         ? Number(contentLengthHeader)
         : undefined
 
       const filename = new URL(url).pathname.split('/').pop()
-      const file = { contentType, contentLength, fileStream: res, filename }
 
       let customRejection = {}
-      if (res?.statusCode && (res.statusCode < 200 || res.statusCode > 299)) {
-        const errBody = await Wreck.read(res).catch(() => Buffer.from(''))
-        uploadLogger.error(
-          `HTTP ${res.statusCode} fetching ${url}: ${errBody.toString()}`
-        )
+
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '')
+
+        uploadLogger.error(`HTTP ${res.status} fetching ${url}: ${errBody}`)
+
         customRejection = {
           fileStatus: fileStatus.rejected,
           hasError: true,
           errorMessage: fileErrors.downloadFailed.message,
           errorCode: fileErrors.downloadFailed.code
         }
+      }
+
+      const fileStream =
+        res.ok && res.body
+          ? Readable.from(res.body, { objectMode: false })
+          : Readable.from([])
+
+      const file = {
+        contentType,
+        contentLength,
+        fileStream,
+        filename
       }
 
       try {
@@ -88,7 +100,7 @@ export async function handleDownloadRequests(message, queueUrl, server) {
           return {}
         }
 
-        // This will update the uploadDetails - add file information to file stored in redis (not here)
+        // This will update the uploadDetails - add file information to file stored in DynamoDB (not here)
         const responseValue = {
           fileId,
           filename: fileResponse.filename,
@@ -98,8 +110,8 @@ export async function handleDownloadRequests(message, queueUrl, server) {
 
         return { responseValue, fileId, status: fileResponse.fileStatus }
       } finally {
-        if (!res.complete && typeof res.destroy === 'function') {
-          res.destroy()
+        if (!fileStream.readableEnded && !fileStream.destroyed) {
+          fileStream.destroy()
         }
       }
     })
@@ -131,7 +143,7 @@ export async function handleDownloadRequests(message, queueUrl, server) {
     uploadDetails.uploadStatus = uploadStatus.ready.description
   }
 
-  await redis.storeUploadDetails(uploadId, uploadDetails)
+  await dynamoDb.storeUploadDetails(uploadDetails)
 
   // If a file was rejected during the upload trigger processScanComplete
   // This will ensure the overall status gets updated.

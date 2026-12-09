@@ -1,8 +1,9 @@
-import { relativeToAbsolute } from '~/src/server/upload-and-scan/helpers/relative-to-absolute.js'
-import { jest } from '@jest/globals'
+import { describe, expect, test, vi } from 'vitest'
+
+import { relativeToAbsolute } from '#/server/upload-and-scan/helpers/relative-to-absolute.js'
 
 const mockLogger = {
-  error: jest.fn()
+  error: vi.fn()
 }
 
 describe('#relative-to-absolute', () => {

@@ -1,7 +1,7 @@
-import { config } from '~/src/config/index.js'
-import { createServer } from '~/src/server/index.js'
-import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
-import { registerTempFileCleanup } from '~/src/server/common/helpers/temp-file-cleanup.js'
+import { config } from '#/config/config.js'
+import { createServer } from '#/server/index.js'
+import { createLogger } from '#/server/common/helpers/logging/logger.js'
+import { registerTempFileCleanup } from '#/server/common/helpers/temp-file-cleanup.js'
 
 async function startServer() {
   try {
