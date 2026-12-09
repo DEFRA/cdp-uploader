@@ -5,6 +5,7 @@ import { setTimeout as asyncSetTimeout } from 'node:timers/promises'
 import { createServer } from '#/server/index.js'
 import { config } from '#/config/config.js'
 import { PutObjectCommand } from '@aws-sdk/client-s3'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 describe('#uploaderE2e', () => {
   const oneMinute = 60 * 1000
@@ -34,7 +35,7 @@ describe('#uploaderE2e', () => {
 
     for (const { name, path, contentType } of files) {
       // @ts-expect-error
-      server.s3.send(
+      await server.s3.send(
         new PutObjectCommand({
           Bucket: 'my-bucket',
           Key: name,
