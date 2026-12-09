@@ -1,5 +1,5 @@
-import { toScanResultResponse } from '~/src/server/common/helpers/scan-result-response.js'
-import { createUploadLogger } from '~/src/server/common/helpers/logging/logger.js'
+import { toScanResultResponse } from '#/server/common/helpers/scan-result-response.js'
+import { createUploadLogger } from '#/server/common/helpers/logging/logger.js'
 import Joi from 'joi'
 
 const statusController = {

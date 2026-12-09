@@ -1,12 +1,12 @@
-import { config } from '~/src/config/config.js'
+import { config } from '#/config/config.js'
 import {
   isReady,
   isUploadPending,
   uploadStatus
-} from '~/src/server/common/helpers/upload-status.js'
-import { fileStatus } from '~/src/server/common/constants/file-status.js'
-import { sendSqsMessageFifo } from '~/src/server/common/helpers/sqs/send-sqs-message.js'
-import { createFileLogger } from '~/src/server/common/helpers/logging/logger.js'
+} from '#/server/common/helpers/upload-status.js'
+import { fileStatus } from '#/server/common/constants/file-status.js'
+import { sendSqsMessageFifo } from '#/server/common/helpers/sqs/send-sqs-message.js'
+import { createFileLogger } from '#/server/common/helpers/logging/logger.js'
 
 const callbackQueueUrl = config.get('sqsScanResultsCallback.queueUrl')
 

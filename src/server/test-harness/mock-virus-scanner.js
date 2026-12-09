@@ -1,8 +1,8 @@
 import { SendMessageCommand } from '@aws-sdk/client-sqs'
 import { HeadObjectCommand } from '@aws-sdk/client-s3'
 
-import { deleteSqsMessage } from '~/src/server/common/helpers/sqs/delete-sqs-message.js'
-import { config } from '~/src/config/config.js'
+import { deleteSqsMessage } from '#/server/common/helpers/sqs/delete-sqs-message.js'
+import { config } from '#/config/config.js'
 
 async function handleMockVirusScanner(message, queue, server) {
   try {

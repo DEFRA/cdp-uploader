@@ -1,7 +1,7 @@
-import { config } from '~/src/config/config.js'
+import { config } from '#/config/config.js'
 
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
-import { DynamoDbService } from '~/src/server/common/helpers/dynamodb/dynamodb-service.js'
+import { DynamoDbService } from '#/server/common/helpers/dynamodb/dynamodb-service.js'
 
 export const dynamoDb = {
   plugin: {

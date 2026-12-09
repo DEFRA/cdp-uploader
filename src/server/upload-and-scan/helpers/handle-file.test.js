@@ -1,17 +1,18 @@
-import { jest } from '@jest/globals'
-import { handleFile } from '~/src/server/upload-and-scan/helpers/handle-file.js'
-import { uploadFile } from '~/src/server/upload-and-scan/helpers/upload-file.js'
-import { fileErrors } from '~/src/server/common/constants/file-errors.js'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-jest.mock('~/src/server/upload-and-scan/helpers/upload-file.js', () => ({
-  uploadFile: jest.fn()
+import { handleFile } from '#/server/upload-and-scan/helpers/handle-file.js'
+import { uploadFile } from '#/server/upload-and-scan/helpers/upload-file.js'
+import { fileErrors } from '#/server/common/constants/file-errors.js'
+
+vi.mock('#/server/upload-and-scan/helpers/upload-file.js', () => ({
+  uploadFile: vi.fn()
 }))
 
 class Metrics {
-  timer = jest.fn()
-  counter = jest.fn()
-  byteSize = jest.fn()
-  millis = jest.fn()
+  timer = vi.fn()
+  counter = vi.fn()
+  byteSize = vi.fn()
+  millis = vi.fn()
 }
 
 describe('#handleFile', () => {
@@ -30,31 +31,34 @@ describe('#handleFile', () => {
     },
     fileIds: []
   })
+
   const mockFileLogger = {
-    debug: jest.fn(),
-    info: jest.fn(),
-    warn: jest.fn(),
-    error: jest.fn()
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn()
   }
+
   const mockLogger = {
-    debug: jest.fn(),
-    info: jest.fn(),
-    warn: jest.fn(),
-    child: jest.fn(() => mockFileLogger)
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    child: vi.fn(() => mockFileLogger)
   }
+
   const mockRequest = {
     dynamoDb: {
-      storeFileDetails: jest.fn()
+      storeFileDetails: vi.fn()
     },
     logger: mockLogger,
     s3: {
-      send: jest.fn()
+      send: vi.fn()
     },
     metrics: () => new Metrics()
   }
 
   beforeEach(() => {
-    jest.mocked(uploadFile).mockReset()
+    vi.mocked(uploadFile).mockReset()
     mockFileLogger.warn.mockClear()
   })
 
@@ -215,7 +219,8 @@ describe('#handleFile', () => {
 
   test('uses the content length returned by uploadFile', async () => {
     const uploadId = 'upload-id-6a38-4350-b0e1-b571b839d902'
-    jest.mocked(uploadFile).mockResolvedValue({
+
+    vi.mocked(uploadFile).mockResolvedValue({
       fileLength: 1234,
       detectedType: 'application/pdf',
       checksumSha256: 'fake-checksum'

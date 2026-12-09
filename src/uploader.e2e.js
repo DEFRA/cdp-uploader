@@ -2,8 +2,8 @@ import { openAsBlob } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { setTimeout as asyncSetTimeout } from 'node:timers/promises'
 
-import { createServer } from '~/src/server/index.js'
-import { config } from '~/src/config/config.js'
+import { createServer } from '#/server/index.js'
+import { config } from '#/config/config.js'
 import { PutObjectCommand } from '@aws-sdk/client-s3'
 
 describe('#uploaderE2e', () => {
@@ -33,7 +33,6 @@ describe('#uploaderE2e', () => {
     ]
 
     for (const { name, path, contentType } of files) {
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-expect-error
       server.s3.send(
         new PutObjectCommand({

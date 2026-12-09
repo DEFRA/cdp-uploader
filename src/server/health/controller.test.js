@@ -1,27 +1,16 @@
-import { createServer } from '~/src/server/index.js'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
-// stop the real consumer from starting in the background
-jest.mock('sqs-consumer', () => ({
+vi.mock('sqs-consumer', () => ({
   Consumer: {
-    create: jest.fn(() => ({
-      on: jest.fn(),
-      start: jest.fn(),
-      stop: jest.fn()
+    create: vi.fn(() => ({
+      on: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn()
     }))
   }
 }))
 
-jest.mock(
-  'file-type',
-  () => ({
-    fileTypeFromBuffer: jest.fn(
-      /** @type {() => Promise<{ mime: string }>} */ (
-        () => Promise.resolve({ mime: 'text/plain' })
-      )
-    )
-  }),
-  { virtual: true }
-)
+import { createServer } from '#/server/index.js'
 
 describe('#healthController', () => {
   /** @type {Server} */

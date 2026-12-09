@@ -1,22 +1,32 @@
-import { createLogger } from '~/src/server/common/helpers/logging/logger.js'
-import { moveS3Object } from '~/src/server/common/helpers/s3/move-s3-object.js'
-import { handleScanResult } from '~/src/server/scan/listener/handle-scan-result.js'
-import { fileDetailsPendingFixture } from '~/src/__fixtures__/file-details-pending.js'
-import { uploadDetailsReadyFixture } from '~/src/__fixtures__/upload-details-ready.js'
-import { deleteSqsMessage } from '~/src/server/common/helpers/sqs/delete-sqs-message.js'
-import { uploadDetailsPendingFixture } from '~/src/__fixtures__/upload-details-pending.js'
-import { virusCheckMessageCleanFixture } from '~/src/__fixtures__/virus-check-message-clean.js'
-import { processScanComplete } from '~/src/server/scan/listener/helpers/process-scan-complete.js'
-import { virusCheckMessageInfectedFixture } from '~/src/__fixtures__/virus-check-message-infected.js'
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi
+} from 'vitest'
 
-jest.mock('~/src/server/common/helpers/sqs/delete-sqs-message.js')
-jest.mock('~/src/server/scan/listener/helpers/process-scan-complete.js')
-jest.mock('~/src/server/common/helpers/s3/move-s3-object.js')
+import { createLogger } from '#/server/common/helpers/logging/logger.js'
+import { moveS3Object } from '#/server/common/helpers/s3/move-s3-object.js'
+import { handleScanResult } from '#/server/scan/listener/handle-scan-result.js'
+import { fileDetailsPendingFixture } from '#/__fixtures__/file-details-pending.js'
+import { uploadDetailsReadyFixture } from '#/__fixtures__/upload-details-ready.js'
+import { deleteSqsMessage } from '#/server/common/helpers/sqs/delete-sqs-message.js'
+import { uploadDetailsPendingFixture } from '#/__fixtures__/upload-details-pending.js'
+import { virusCheckMessageCleanFixture } from '#/__fixtures__/virus-check-message-clean.js'
+import { processScanComplete } from '#/server/scan/listener/helpers/process-scan-complete.js'
+import { virusCheckMessageInfectedFixture } from '#/__fixtures__/virus-check-message-infected.js'
+
+vi.mock('#/server/common/helpers/sqs/delete-sqs-message.js')
+vi.mock('#/server/scan/listener/helpers/process-scan-complete.js')
+vi.mock('#/server/common/helpers/s3/move-s3-object.js')
 
 class Metrics {
-  counter = jest.fn()
-  byteSize = jest.fn()
-  millis = jest.fn()
+  counter = vi.fn()
+  byteSize = vi.fn()
+  millis = vi.fn()
 }
 
 const virusCheckMessageScanLimitExceededFixture = {
@@ -32,9 +42,9 @@ Infected files: 1`
 describe('#handleScanResult', () => {
   const logger = createLogger()
   const mockMetrics = new Metrics()
-  const mockFindUploadDetails = jest.fn()
-  const mockStoreUploadDetails = jest.fn()
-  const mockStoreFileDetails = jest.fn()
+  const mockFindUploadDetails = vi.fn()
+  const mockStoreUploadDetails = vi.fn()
+  const mockStoreFileDetails = vi.fn()
   const mockServer = {
     sqs: { name: 'mock Sqs' },
     dynamoDb: {
@@ -46,25 +56,26 @@ describe('#handleScanResult', () => {
     logger
   }
   const mockLogger = {
-    info: jest.fn(),
-    warn: jest.fn(),
-    error: jest.fn()
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn()
   }
+
   // @ts-expect-error mocking working as expected, type ignored
-  const loggerChildSpy = jest.spyOn(logger, 'child').mockReturnValue(mockLogger)
-  const mockMoveS3Object = jest.mocked(moveS3Object)
+  const loggerChildSpy = vi.spyOn(logger, 'child').mockReturnValue(mockLogger)
+  const mockMoveS3Object = vi.mocked(moveS3Object)
 
   beforeAll(() => {
-    jest.useFakeTimers()
-    jest.setSystemTime(new Date('2024-04-29T14:10:00.000Z'))
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2024-04-29T14:10:00.000Z'))
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   afterAll(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   describe('When upload details are not found', () => {

@@ -1,26 +1,36 @@
-import { findS3ContentLength } from '~/src/server/common/helpers/s3/find-s3-content-length.js'
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi
+} from 'vitest'
+
+import { findS3ContentLength } from '#/server/common/helpers/s3/find-s3-content-length.js'
 
 describe('#findS3ContentLength', () => {
   const bucket = 'quarantine-bucket'
   const key = 'upload-id/file-id'
   const mockLogger = {
-    warn: jest.fn(),
-    error: jest.fn()
+    warn: vi.fn(),
+    error: vi.fn()
   }
   const mockS3Client = {
-    send: jest.fn()
+    send: vi.fn()
   }
 
   beforeAll(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
   })
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   afterAll(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   test('returns content length on first attempt', async () => {
@@ -44,6 +54,7 @@ describe('#findS3ContentLength', () => {
       name: 'AccessDenied',
       $metadata: { requestId: 'request-1', httpStatusCode: 403 }
     }
+
     mockS3Client.send
       .mockRejectedValueOnce(firstError)
       .mockResolvedValueOnce({ ContentLength: 54321 })
@@ -56,7 +67,7 @@ describe('#findS3ContentLength', () => {
     )
 
     await Promise.resolve()
-    await jest.runAllTimersAsync()
+    await vi.runAllTimersAsync()
 
     const result = await resultPromise
 
@@ -83,7 +94,7 @@ describe('#findS3ContentLength', () => {
     )
 
     await Promise.resolve()
-    await jest.runAllTimersAsync()
+    await vi.runAllTimersAsync()
 
     const result = await resultPromise
 

@@ -1,10 +1,10 @@
 import * as crypto from 'node:crypto'
 
-import { config } from '~/src/config/config.js'
-import { initiateValidation } from '~/src/server/initiate/helpers/initiate-validation.js'
-import { uploadStatus } from '~/src/server/common/helpers/upload-status.js'
-import { createUploadLogger } from '~/src/server/common/helpers/logging/logger.js'
-import { sendSqsMessageStandard } from '~/src/server/common/helpers/sqs/send-sqs-message.js'
+import { config } from '#/config/config.js'
+import { initiateValidation } from '#/server/initiate/helpers/initiate-validation.js'
+import { uploadStatus } from '#/server/common/helpers/upload-status.js'
+import { createUploadLogger } from '#/server/common/helpers/logging/logger.js'
+import { sendSqsMessageStandard } from '#/server/common/helpers/sqs/send-sqs-message.js'
 import Joi from 'joi'
 
 const appBaseUrl = config.get('appBaseUrl')

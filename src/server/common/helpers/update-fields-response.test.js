@@ -1,6 +1,6 @@
-import { fileStatus } from '~/src/server/common/constants/file-status.js'
-import { fileErrors } from '~/src/server/common/constants/file-errors.js'
-import { updateFormsResponse } from '~/src/server/common/helpers/update-forms-response.js'
+import { fileStatus } from '#/server/common/constants/file-status.js'
+import { fileErrors } from '#/server/common/constants/file-errors.js'
+import { updateFormsResponse } from '#/server/common/helpers/update-forms-response.js'
 
 describe('#updateFieldsResponse', () => {
   let formData

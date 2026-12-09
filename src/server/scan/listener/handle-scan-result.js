@@ -1,13 +1,13 @@
 import path from 'node:path'
 
-import { config } from '~/src/config/config.js'
-import { fileStatus } from '~/src/server/common/constants/file-status.js'
-import { scanStatus } from '~/src/server/common/constants/scan-status.js'
-import { moveS3Object } from '~/src/server/common/helpers/s3/move-s3-object.js'
-import { createFileLogger } from '~/src/server/common/helpers/logging/logger.js'
-import { deleteSqsMessage } from '~/src/server/common/helpers/sqs/delete-sqs-message.js'
-import { fileErrors } from '~/src/server/common/constants/file-errors.js'
-import { processScanComplete } from '~/src/server/scan/listener/helpers/process-scan-complete.js'
+import { config } from '#/config/config.js'
+import { fileStatus } from '#/server/common/constants/file-status.js'
+import { scanStatus } from '#/server/common/constants/scan-status.js'
+import { moveS3Object } from '#/server/common/helpers/s3/move-s3-object.js'
+import { createFileLogger } from '#/server/common/helpers/logging/logger.js'
+import { deleteSqsMessage } from '#/server/common/helpers/sqs/delete-sqs-message.js'
+import { fileErrors } from '#/server/common/constants/file-errors.js'
+import { processScanComplete } from '#/server/scan/listener/helpers/process-scan-complete.js'
 
 const quarantineBucket = config.get('quarantineBucket')
 

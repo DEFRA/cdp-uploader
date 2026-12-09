@@ -2,26 +2,26 @@ import path from 'node:path'
 import hapi from '@hapi/hapi'
 import { metrics } from '@defra/cdp-metrics'
 
-import { config } from '~/src/config/config.js'
-import { router } from '~/src/server/router.js'
-import { catchAll } from '~/src/server/common/helpers/errors.js'
-import { failAction } from '~/src/server/common/helpers/fail-action.js'
+import { config } from '#/config/config.js'
+import { router } from '#/server/router.js'
+import { catchAll } from '#/server/common/helpers/errors.js'
+import { failAction } from '#/server/common/helpers/fail-action.js'
 import {
   downloadRequestsListener,
   mockClamavListener,
   scanResultCallbackListener,
   scanResultListener
-} from '~/src/server/common/helpers/sqs/sqs-listener.js'
-import { secureContext } from '~/src/server/common/helpers/secure-context/index.js'
-import { requestLogger } from '~/src/server/common/helpers/logging/request-logger.js'
-import { s3Client } from '~/src/server/common/helpers/s3/s3-client.js'
-import { sqsClient } from '~/src/server/common/helpers/sqs/sqs-client.js'
-import { pulse } from '~/src/server/common/helpers/pulse.js'
-import { setupProxy } from '~/src/server/common/helpers/setup-proxy.js'
+} from '#/server/common/helpers/sqs/sqs-listener.js'
+import { secureContext } from '#/server/common/helpers/secure-context/index.js'
+import { requestLogger } from '#/server/common/helpers/logging/request-logger.js'
+import { s3Client } from '#/server/common/helpers/s3/s3-client.js'
+import { sqsClient } from '#/server/common/helpers/sqs/sqs-client.js'
+import { pulse } from '#/server/common/helpers/pulse.js'
+import { setupProxy } from '#/server/common/helpers/setup-proxy.js'
 import HapiSwagger from 'hapi-swagger'
 import Vision from '@hapi/vision'
-import { swaggerOptions } from '~/src/server/swagger-options.js'
-import { dynamoDb } from '~/src/server/common/helpers/dynamodb/dynamodb.js'
+import { swaggerOptions } from '#/server/swagger-options.js'
+import { dynamoDb } from '#/server/common/helpers/dynamodb/dynamodb.js'
 
 const isProduction = config.get('isProduction')
 

@@ -1,4 +1,4 @@
-import { initiateController } from '~/src/server/initiate/controller.js'
+import { initiateController } from '#/server/initiate/controller.js'
 
 const initiate = {
   plugin: {

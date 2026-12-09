@@ -1,5 +1,5 @@
-import { updateFormsResponse } from '~/src/server/common/helpers/update-forms-response.js'
-import { uploadStatus } from '~/src/server/common/helpers/upload-status.js'
+import { updateFormsResponse } from '#/server/common/helpers/update-forms-response.js'
+import { uploadStatus } from '#/server/common/helpers/upload-status.js'
 
 function toScanResultResponse(uploadDetails, debug) {
   // preserve ordering of mandatory & optional keys between status changes
