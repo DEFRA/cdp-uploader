@@ -1,10 +1,10 @@
 import { Consumer } from 'sqs-consumer'
 
-import { config } from '~/src/config/config.js'
-import { handleScanResult } from '~/src/server/scan/listener/handle-scan-result.js'
-import { handleScanResultsCallback } from '~/src/server/callback/listener/handle-scan-results-callback.js'
-import { handleMockVirusScanner } from '~/src/server/test-harness/mock-virus-scanner.js'
-import { handleDownloadRequests } from '~/src/server/download-urls/listener/handle-download-requests.js'
+import { config } from '#/config/config.js'
+import { handleScanResult } from '#/server/scan/listener/handle-scan-result.js'
+import { handleScanResultsCallback } from '#/server/callback/listener/handle-scan-results-callback.js'
+import { handleMockVirusScanner } from '#/server/test-harness/mock-virus-scanner.js'
+import { handleDownloadRequests } from '#/server/download-urls/listener/handle-download-requests.js'
 
 /**
  * @typedef {StopOptions} StopOptions

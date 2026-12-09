@@ -1,11 +1,13 @@
-import { toScanResultResponse } from '~/src/server/common/helpers/scan-result-response.js'
-import { uploadDetailsSuccessFixture } from '~/src/__fixtures__/upload-details-success.js'
-import { uploadDetailsRejectedVirusFixture } from '~/src/__fixtures__/upload-details-rejected-virus.js'
-import { uploadDetailsReadyFixture } from '~/src/__fixtures__/upload-details-ready.js'
-import { uploadDetailsPendingFixture } from '~/src/__fixtures__/upload-details-pending.js'
-import { fileDetailsRejectedScanFailedFixture } from '~/src/__fixtures__/file-details-rejected-scan-failed.js'
-import { fileDetailsCompleteFixture } from '~/src/__fixtures__/file-details-complete.js'
-import { fileDetailsRejectedVirusFixture } from '~/src/__fixtures__/file-details-rejected-virus.js'
+import { describe, expect, test } from 'vitest'
+
+import { toScanResultResponse } from '#/server/common/helpers/scan-result-response.js'
+import { uploadDetailsSuccessFixture } from '#/__fixtures__/upload-details-success.js'
+import { uploadDetailsRejectedVirusFixture } from '#/__fixtures__/upload-details-rejected-virus.js'
+import { uploadDetailsReadyFixture } from '#/__fixtures__/upload-details-ready.js'
+import { uploadDetailsPendingFixture } from '#/__fixtures__/upload-details-pending.js'
+import { fileDetailsRejectedScanFailedFixture } from '#/__fixtures__/file-details-rejected-scan-failed.js'
+import { fileDetailsCompleteFixture } from '#/__fixtures__/file-details-complete.js'
+import { fileDetailsRejectedVirusFixture } from '#/__fixtures__/file-details-rejected-virus.js'
 
 describe('#toScanResultResponse', () => {
   test('Should provide expected response with debug enabled for non rejected upload', () => {
@@ -206,7 +208,6 @@ describe('#toScanResultResponse', () => {
   })
 
   test('Should default numberOfRejectedFiles to 0 when uploadStatus is ready and count is missing', () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- omit field for test
     const { numberOfRejectedFiles, ...uploadDetails } =
       uploadDetailsReadyFixture
 

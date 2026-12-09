@@ -1,4 +1,4 @@
-import { stringArrayToObject } from '~/src/server/common/helpers/stringArrayToObject.js'
+import { stringArrayToObject } from '#/server/common/helpers/stringArrayToObject.js'
 
 describe('#stringArrayToObject', () => {
   const mockPayload = {

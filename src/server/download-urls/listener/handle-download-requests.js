@@ -1,14 +1,14 @@
 import { Readable } from 'node:stream'
-import { handleFile } from '~/src/server/upload-and-scan/helpers/handle-file.js'
-import { createUploadLogger } from '~/src/server/common/helpers/logging/logger.js'
+import { handleFile } from '#/server/upload-and-scan/helpers/handle-file.js'
+import { createUploadLogger } from '#/server/common/helpers/logging/logger.js'
 import {
   isInitiated,
   uploadStatus
-} from '~/src/server/common/helpers/upload-status.js'
-import { processScanComplete } from '~/src/server/scan/listener/helpers/process-scan-complete.js'
-import { fileErrors } from '~/src/server/common/constants/file-errors.js'
-import { fileStatus } from '~/src/server/common/constants/file-status.js'
-import { deleteSqsMessage } from '~/src/server/common/helpers/sqs/delete-sqs-message.js'
+} from '#/server/common/helpers/upload-status.js'
+import { processScanComplete } from '#/server/scan/listener/helpers/process-scan-complete.js'
+import { fileErrors } from '#/server/common/constants/file-errors.js'
+import { fileStatus } from '#/server/common/constants/file-status.js'
+import { deleteSqsMessage } from '#/server/common/helpers/sqs/delete-sqs-message.js'
 
 export async function handleDownloadRequests(message, queueUrl, server) {
   const { logger, dynamoDb, metrics, sqs } = server

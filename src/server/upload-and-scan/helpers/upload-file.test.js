@@ -1,13 +1,14 @@
-import { jest } from '@jest/globals'
-import { Upload } from '@aws-sdk/lib-storage'
-import { uploadFile } from '~/src/server/upload-and-scan/helpers/upload-file.js'
-import { findS3ContentLength } from '~/src/server/common/helpers/s3/find-s3-content-length.js'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-jest.mock('@aws-sdk/lib-storage', () => ({
-  Upload: jest.fn().mockImplementation((options) => {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+import { Upload } from '@aws-sdk/lib-storage'
+import { uploadFile } from '#/server/upload-and-scan/helpers/upload-file.js'
+import { findS3ContentLength } from '#/server/common/helpers/s3/find-s3-content-length.js'
+
+vi.mock('@aws-sdk/lib-storage', () => ({
+  Upload: vi.fn(function (options) {
     // @ts-ignore
     const body = options.params.Body
+
     return {
       done: () =>
         new Promise((resolve, reject) => {
@@ -20,22 +21,12 @@ jest.mock('@aws-sdk/lib-storage', () => ({
   })
 }))
 
-jest.mock(
-  'file-type',
-  () => ({
-    fileTypeFromBuffer: jest.fn(
-      /** @type {() => Promise<{ mime: string }>} */ (
-        () => Promise.resolve({ mime: 'text/plain' })
-      )
-    )
-  }),
-  { virtual: true }
-)
+vi.mock('file-type', () => ({
+  fileTypeFromBuffer: vi.fn().mockResolvedValue({ mime: 'text/plain' })
+}))
 
-jest.mock('~/src/server/common/helpers/s3/find-s3-content-length.js', () => ({
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  findS3ContentLength: jest.fn().mockResolvedValue(999)
+vi.mock('#/server/common/helpers/s3/find-s3-content-length.js', () => ({
+  findS3ContentLength: vi.fn().mockResolvedValue(999)
 }))
 
 // A minimal fake of the readable file stream uploadFile expects: enough to
@@ -43,11 +34,11 @@ jest.mock('~/src/server/common/helpers/s3/find-s3-content-length.js', () => ({
 function createFakeFileStream() {
   const handlers = {}
   return {
-    on: jest.fn((event, cb) => {
+    on: vi.fn((event, cb) => {
       handlers[event] = cb
     }),
-    pause: jest.fn(),
-    resume: jest.fn(),
+    pause: vi.fn(),
+    resume: vi.fn(),
     emit: (event, ...args) => handlers[event]?.(...args)
   }
 }
@@ -56,16 +47,16 @@ describe('#uploadFile', () => {
   const mockS3Client = {}
   const metadata = { contentType: 'text/plain' }
   const fileLogger = {
-    error: jest.fn(),
-    info: jest.fn(),
-    debug: jest.fn(),
-    warn: jest.fn()
+    error: vi.fn(),
+    info: vi.fn(),
+    debug: vi.fn(),
+    warn: vi.fn()
   }
 
-  const mockUpload = jest.mocked(Upload)
+  const mockUpload = vi.mocked(Upload)
 
   beforeEach(() => {
-    fileLogger.warn.mockClear()
+    vi.clearAllMocks()
   })
 
   test('does not throw when contentLength is missing (null)', async () => {
@@ -124,7 +115,7 @@ describe('#uploadFile', () => {
   })
 
   test('falls back to the reported content length when HeadObject cannot verify it, without an extra warning', async () => {
-    jest.mocked(findS3ContentLength).mockResolvedValueOnce(null)
+    vi.mocked(findS3ContentLength).mockResolvedValueOnce(null)
     const fileStream = createFakeFileStream()
 
     const promise = uploadFile(
@@ -143,7 +134,7 @@ describe('#uploadFile', () => {
   })
 
   test('warns when neither HeadObject nor the upload-time value has a content length', async () => {
-    jest.mocked(findS3ContentLength).mockResolvedValueOnce(null)
+    vi.mocked(findS3ContentLength).mockResolvedValueOnce(null)
     const fileStream = createFakeFileStream()
 
     const promise = uploadFile(
@@ -164,7 +155,7 @@ describe('#uploadFile', () => {
   })
 
   test('warns but trusts the S3-verified length when it disagrees with the reported length', async () => {
-    jest.mocked(findS3ContentLength).mockResolvedValueOnce(999)
+    vi.mocked(findS3ContentLength).mockResolvedValueOnce(999)
     const fileStream = createFakeFileStream()
 
     const promise = uploadFile(
@@ -185,7 +176,7 @@ describe('#uploadFile', () => {
   })
 
   test('does not warn when the S3-verified length matches the reported length', async () => {
-    jest.mocked(findS3ContentLength).mockResolvedValueOnce(12345)
+    vi.mocked(findS3ContentLength).mockResolvedValueOnce(12345)
     const fileStream = createFakeFileStream()
 
     const promise = uploadFile(

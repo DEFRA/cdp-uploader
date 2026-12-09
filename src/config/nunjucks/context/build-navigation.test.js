@@ -1,8 +1,5 @@
-import { buildNavigation } from '~/src/config/nunjucks/context/build-navigation.js'
+import { buildNavigation } from './build-navigation.js'
 
-/**
- * @param {Partial<Request>} [options]
- */
 function mockRequest(options) {
   return { ...options }
 }
@@ -13,14 +10,14 @@ describe('#buildNavigation', () => {
       buildNavigation(mockRequest({ path: '/non-existent-path' }))
     ).toEqual([
       {
-        isActive: false,
+        current: false,
         text: 'Home',
-        url: '/'
+        href: '/'
       },
       {
-        isActive: false,
+        current: false,
         text: 'About',
-        url: '/about'
+        href: '/about'
       }
     ])
   })
@@ -28,19 +25,15 @@ describe('#buildNavigation', () => {
   test('Should provide expected highlighted navigation details', () => {
     expect(buildNavigation(mockRequest({ path: '/' }))).toEqual([
       {
-        isActive: true,
+        current: true,
         text: 'Home',
-        url: '/'
+        href: '/'
       },
       {
-        isActive: false,
+        current: false,
         text: 'About',
-        url: '/about'
+        href: '/about'
       }
     ])
   })
 })
-
-/**
- * @import { Request } from '@hapi/hapi'
- */

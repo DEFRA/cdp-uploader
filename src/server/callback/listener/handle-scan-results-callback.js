@@ -1,6 +1,6 @@
-import { toScanResultResponse } from '~/src/server/common/helpers/scan-result-response.js'
-import { deleteSqsMessage } from '~/src/server/common/helpers/sqs/delete-sqs-message.js'
-import { createUploadLogger } from '~/src/server/common/helpers/logging/logger.js'
+import { toScanResultResponse } from '#/server/common/helpers/scan-result-response.js'
+import { deleteSqsMessage } from '#/server/common/helpers/sqs/delete-sqs-message.js'
+import { createUploadLogger } from '#/server/common/helpers/logging/logger.js'
 
 async function handleScanResultsCallback(message, callbackQueueUrl, server) {
   const { dynamoDb, sqs, logger } = server

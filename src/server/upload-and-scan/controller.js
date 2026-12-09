@@ -1,15 +1,15 @@
-import { createUploadLogger } from '~/src/server/common/helpers/logging/logger.js'
-import { handleMultipart } from '~/src/server/upload-and-scan/helpers/handle-multipart.js'
-import { uploadPathValidation } from '~/src/server/upload-and-scan/helpers/upload-validation.js'
+import { createUploadLogger } from '#/server/common/helpers/logging/logger.js'
+import { handleMultipart } from '#/server/upload-and-scan/helpers/handle-multipart.js'
+import { uploadPathValidation } from '#/server/upload-and-scan/helpers/upload-validation.js'
 import {
   isInitiated,
   uploadStatus
-} from '~/src/server/common/helpers/upload-status.js'
-import { stringArrayToObject } from '~/src/server/common/helpers/stringArrayToObject.js'
-import { config } from '~/src/config/config.js'
-import { fileStatus } from '~/src/server/common/constants/file-status.js'
-import { processScanComplete } from '~/src/server/scan/listener/helpers/process-scan-complete.js'
-import { relativeToAbsolute } from '~/src/server/upload-and-scan/helpers/relative-to-absolute.js'
+} from '#/server/common/helpers/upload-status.js'
+import { stringArrayToObject } from '#/server/common/helpers/stringArrayToObject.js'
+import { config } from '#/config/config.js'
+import { fileStatus } from '#/server/common/constants/file-status.js'
+import { processScanComplete } from '#/server/scan/listener/helpers/process-scan-complete.js'
+import { relativeToAbsolute } from '#/server/upload-and-scan/helpers/relative-to-absolute.js'
 import mimeDb from 'mime-db'
 import Joi from 'joi'
 

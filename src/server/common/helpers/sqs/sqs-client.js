@@ -1,5 +1,5 @@
 import { SQSClient } from '@aws-sdk/client-sqs'
-import { config } from '~/src/config/config.js'
+import { config } from '#/config/config.js'
 
 const sqsClient = {
   plugin: {

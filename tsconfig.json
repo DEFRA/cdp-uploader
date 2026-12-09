@@ -3,8 +3,10 @@
     "allowJs": true,
     "checkJs": true,
     "module": "NodeNext",
+    "moduleResolution": "NodeNext",
     "noEmit": true,
     "paths": {
+      "#/*": ["./src/*"],
       "~/*": ["./*"]
     },
     "resolveJsonModule": true,

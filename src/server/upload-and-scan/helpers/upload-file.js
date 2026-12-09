@@ -1,5 +1,5 @@
 import { ChecksumAlgorithm } from '@aws-sdk/client-s3'
-import { findS3ContentLength } from '~/src/server/common/helpers/s3/find-s3-content-length.js'
+import { findS3ContentLength } from '#/server/common/helpers/s3/find-s3-content-length.js'
 import { Upload } from '@aws-sdk/lib-storage'
 import { fileTypeFromBuffer } from 'file-type'
 import { PassThrough } from 'stream'

@@ -1,7 +1,7 @@
-import { handleFile } from '~/src/server/upload-and-scan/helpers/handle-file.js'
+import { handleFile } from '#/server/upload-and-scan/helpers/handle-file.js'
 import { createReadStream, promises as fsPromises } from 'fs'
 import { unlink } from 'node:fs/promises'
-import { createUploadLogger } from '~/src/server/common/helpers/logging/logger.js'
+import { createUploadLogger } from '#/server/common/helpers/logging/logger.js'
 
 function isFile(formPart) {
   return formPart instanceof Object

@@ -1,28 +1,30 @@
-import { createUploadLogger } from '~/src/server/common/helpers/logging/logger.js'
-import { processScanComplete } from '~/src/server/scan/listener/helpers/process-scan-complete.js'
-import { deleteSqsMessage } from '~/src/server/common/helpers/sqs/delete-sqs-message.js'
-import { fileErrors } from '~/src/server/common/constants/file-errors.js'
-import { fileStatus } from '~/src/server/common/constants/file-status.js'
-import { handleFile } from '~/src/server/upload-and-scan/helpers/handle-file.js'
-import { handleDownloadRequests } from '~/src/server/download-urls/listener/handle-download-requests.js'
+import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
-jest.mock('~/src/server/common/helpers/logging/logger.js')
-jest.mock('~/src/server/common/helpers/sqs/delete-sqs-message.js')
-jest.mock('~/src/server/scan/listener/helpers/process-scan-complete.js')
-jest.mock('~/src/server/upload-and-scan/helpers/handle-file.js', () => ({
-  handleFile: jest.fn()
+import { createUploadLogger } from '#/server/common/helpers/logging/logger.js'
+import { processScanComplete } from '#/server/scan/listener/helpers/process-scan-complete.js'
+import { deleteSqsMessage } from '#/server/common/helpers/sqs/delete-sqs-message.js'
+import { fileErrors } from '#/server/common/constants/file-errors.js'
+import { fileStatus } from '#/server/common/constants/file-status.js'
+import { handleFile } from '#/server/upload-and-scan/helpers/handle-file.js'
+import { handleDownloadRequests } from '#/server/download-urls/listener/handle-download-requests.js'
+
+vi.mock('#/server/common/helpers/logging/logger.js')
+vi.mock('#/server/common/helpers/sqs/delete-sqs-message.js')
+vi.mock('#/server/scan/listener/helpers/process-scan-complete.js')
+vi.mock('#/server/upload-and-scan/helpers/handle-file.js', () => ({
+  handleFile: vi.fn()
 }))
 
 describe('#handleDownloadRequests', () => {
-  const mockFetch = jest.spyOn(globalThis, 'fetch')
-  const mockFindUploadDetails = jest.fn()
-  const mockStoreUploadDetails = jest.fn()
+  const mockFetch = vi.spyOn(globalThis, 'fetch')
+  const mockFindUploadDetails = vi.fn()
+  const mockStoreUploadDetails = vi.fn()
 
   class Metrics {
-    timer = jest.fn()
-    counter = jest.fn()
-    byteSize = jest.fn()
-    millis = jest.fn()
+    timer = vi.fn()
+    counter = vi.fn()
+    byteSize = vi.fn()
+    millis = vi.fn()
   }
 
   const metricsInstance = new Metrics()
@@ -34,34 +36,34 @@ describe('#handleDownloadRequests', () => {
       storeUploadDetails: mockStoreUploadDetails
     },
     logger: {
-      info: jest.fn(),
-      error: jest.fn(),
-      warn: jest.fn(),
-      debug: jest.fn()
+      info: vi.fn(),
+      error: vi.fn(),
+      warn: vi.fn(),
+      debug: vi.fn()
     },
     metrics: () => metricsInstance
   }
 
   const mockUploadLogger = {
-    info: jest.fn(),
-    error: jest.fn(),
-    warn: jest.fn(),
-    debug: jest.fn()
+    info: vi.fn(),
+    error: vi.fn(),
+    warn: vi.fn(),
+    debug: vi.fn()
   }
 
-  const mockHandleFile = jest.mocked(handleFile)
-  const mockCreateUploadLogger = jest.mocked(createUploadLogger)
+  const mockHandleFile = vi.mocked(handleFile)
+  const mockCreateUploadLogger = vi.mocked(createUploadLogger)
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockFetch.mockReset()
-    jest.useFakeTimers()
-    jest.setSystemTime(new Date('2024-04-29T14:10:00'))
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2024-04-29T14:10:00'))
     mockCreateUploadLogger.mockReturnValue(mockUploadLogger)
   })
 
   afterAll(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
     mockFetch.mockRestore()
   })
 
