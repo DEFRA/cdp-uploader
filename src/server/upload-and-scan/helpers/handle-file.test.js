@@ -174,7 +174,7 @@ describe('#handleFile', () => {
           ]
         }
       },
-      { headers: { 'content-type': 'image/jpeg' } },
+      { contentType: 'image/jpeg', contentLength: 100 },
       mockRequest
     )
 
@@ -213,6 +213,31 @@ describe('#handleFile', () => {
           ]
         },
         fileStatus: 'rejected'
+      })
+    )
+  })
+
+  test('Should accept files when the mime type has different casing', async () => {
+    const uploadId = 'upload-id-6a38-4350-b0e1-b571b839d902'
+
+    const { fileId } = await handleFile(
+      uploadId,
+      {
+        ...mockUploadDetails(uploadId),
+        request: {
+          mimeTypes: ['application/pdf']
+        }
+      },
+      { contentType: 'Application/PDF', contentLength: 100 },
+      mockRequest
+    )
+
+    expect(mockRequest.dynamoDb.storeFileDetails).toHaveBeenLastCalledWith(
+      uploadId,
+      fileId,
+      expect.objectContaining({
+        fileStatus: 'pending',
+        contentType: 'Application/PDF'
       })
     )
   })

@@ -125,7 +125,8 @@ function rejectWrongMimeType(contentType, mimeTypes) {
   // Reject file if the mime types dont match
   // TODO: what do we do with the detected mime type
   const mimeTypeMismatch =
-    mimeTypes && !mimeTypes.some((m) => m === contentType)
+    mimeTypes &&
+    !mimeTypes.some((m) => m.toLowerCase() === contentType?.toLowerCase())
 
   if (!mimeTypeMismatch) {
     return {}
